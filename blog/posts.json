@@ -1,0 +1,11 @@
+[
+  {
+    "slug": "bienvenida",
+    "title": "Bienvenido al blog de Homescreen",
+    "description": "Un nuevo espacio para compartir novedades, mejoras, ideas y pequeñas guías sobre el proyecto.",
+    "date": "2026-12-04",
+    "category": "Proyecto",
+    "image": "",
+    "path": "posts/bienvenida.html"
+  }
+]
