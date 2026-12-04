@@ -67,9 +67,14 @@
                     </div>
                 </div>
 
+                <!-- Featured Layout Hero Section -->
+                <div id="featured-section" class="featured-section"></div>
+
+                <div class="section-divider" id="grid-divider">
+                    <span>Más artículos</span>
+                </div>
+
                 <div class="posts-grid" id="posts-list" aria-live="polite">
-                    <div class="skeleton-card"></div>
-                    <div class="skeleton-card"></div>
                     <div class="skeleton-card"></div>
                     <div class="skeleton-card"></div>
                 </div>
@@ -93,14 +98,14 @@
 
                     <div class="article-actions-group">
                         <div class="font-size-stepper" role="group" aria-label="Tamaño de lectura">
-                            <button class="stepper-btn" id="font-dec-btn" type="button" title="Reducir texto" aria-label="Reducir tamaño de texto">A-</button>
-                            <button class="stepper-btn" id="font-inc-btn" type="button" title="Aumentar texto" aria-label="Aumentar tamaño de texto">A+</button>
+                            <button class="stepper-btn" id="font-dec-btn" type="button" title="Reducir texto">A-</button>
+                            <button class="stepper-btn" id="font-inc-btn" type="button" title="Aumentar texto">A+</button>
                         </div>
                         <button class="pill-action" id="article-bookmark-btn" type="button" aria-label="Guardar artículo">
                             <i data-lucide="bookmark" size="15"></i>
                             <span id="article-bookmark-label">Guardar</span>
                         </button>
-                        <button class="pill-action" id="article-share-btn" type="button" aria-label="Compartir enlace del artículo">
+                        <button class="pill-action" id="article-share-btn" type="button" aria-label="Compartir enlace">
                             <i data-lucide="share-2" size="15"></i>
                             <span>Compartir</span>
                         </button>
@@ -135,29 +140,6 @@
             "linear-gradient(135deg, #4c0519 0%, #1f1218 55%, #2e1065 100%)"
         ];
 
-        const SAMPLE_POSTS = [
-            {
-                slug: "bienvenida-homescreen-blog",
-                title: "Nuevo espacio editorial de Homescreen",
-                description: "Un entorno diseñado para documentar lanzamientos, decisiones de interfaz y guías prácticas de configuración.",
-                category: "Novedades",
-                date: "2026-11-28",
-                readTime: "2 min",
-                image: "",
-                sampleHTML: "<p>Este espacio reúne las actualizaciones clave de Homescreen con una lectura limpia, rápida y adaptada a cualquier pantalla.</p><h2>Qué encontrarás aquí</h2><ul><li>Notas de versión detalladas con ejemplos visuales.</li><li>Guías de personalización y flujos recomendados.</li><li>Decisiones de diseño detrás de cada componente.</li></ul><blockquote>Menos fricción visual significa más foco en lo importante.</blockquote>"
-            },
-            {
-                slug: "guia-organizacion-espacios",
-                title: "Cómo estructurar espacios de trabajo sin saturación visual",
-                description: "Principios prácticos para agrupar accesos, reducir ruido cognitivo y mantener jerarquía en pantallas diarias.",
-                category: "Guías",
-                date: "2026-11-20",
-                readTime: "4 min",
-                image: "",
-                sampleHTML: "<p>Una buena distribución parte de limitar las categorías visibles de primer nivel y relegar las acciones secundarias a gestos naturales.</p><h3>Regla de los tres niveles</h3><p>Prioriza lo que consultas a diario, agrupa lo semanal por contexto y archiva lo puntual para mantener la pantalla despejada.</p>"
-            }
-        ];
-
         const appData = {
             posts: [],
             category: "Todas",
@@ -176,9 +158,10 @@
             article: document.getElementById("article-view"),
             categories: document.getElementById("categories"),
             posts: document.getElementById("posts-list"),
+            featured: document.getElementById("featured-section"),
+            gridDivider: document.getElementById("grid-divider"),
             count: document.getElementById("post-count"),
             search: document.getElementById("search-input"),
-            searchBox: document.getElementById("search-box"),
             searchClear: document.getElementById("search-clear"),
             empty: document.getElementById("empty-state"),
             resetFiltersBtn: document.getElementById("reset-filters-btn"),
@@ -368,15 +351,15 @@
             `).join("");
         }
 
-        function buildCoverHTML(post) {
+        function buildCoverHTML(post, isHero = false) {
             const isSaved = appData.bookmarks.includes(post.slug);
             const categoryBadge = `<span class="cover-badge-floating">${escapeHTML(post.category || "General")}</span>`;
             const actionsOverlay = `
                 <div class="cover-actions-floating">
-                    <button class="cover-action-btn ${isSaved ? "saved" : ""}" type="button" data-bookmark-slug="${escapeHTML(post.slug)}" title="${isSaved ? "Quitar de guardados" : "Guardar artículo"}" aria-label="Guardar ${escapeHTML(post.title)}">
+                    <button class="cover-action-btn ${isSaved ? "saved" : ""}" type="button" data-bookmark-slug="${escapeHTML(post.slug)}" title="${isSaved ? "Quitar de guardados" : "Guardar artículo"}" aria-label="Guardar">
                         <i data-lucide="bookmark" size="13"></i>
                     </button>
-                    <button class="cover-action-btn" type="button" data-share-slug="${escapeHTML(post.slug)}" title="Compartir enlace" aria-label="Compartir ${escapeHTML(post.title)}">
+                    <button class="cover-action-btn" type="button" data-share-slug="${escapeHTML(post.slug)}" title="Compartir enlace" aria-label="Compartir">
                         <i data-lucide="share-2" size="13"></i>
                     </button>
                 </div>
@@ -384,7 +367,7 @@
 
             if (post.image) {
                 return `
-                    <div class="post-cover">
+                    <div class="${isHero ? 'hero-cover-wrap' : 'post-cover'}">
                         ${categoryBadge}
                         ${actionsOverlay}
                         <img src="${escapeHTML(post.image)}" alt="${escapeHTML(post.title)}" loading="lazy">
@@ -393,7 +376,7 @@
             }
 
             return `
-                <div class="post-cover">
+                <div class="${isHero ? 'hero-cover-wrap' : 'post-cover'}">
                     ${categoryBadge}
                     ${actionsOverlay}
                     <div class="post-cover-fallback" style="background: ${hashGradient(post.slug)};">
@@ -420,34 +403,71 @@
             elements.empty.hidden = filtered.length !== 0;
 
             if (!filtered.length) {
+                elements.featured.innerHTML = "";
+                elements.gridDivider.hidden = true;
                 elements.posts.innerHTML = "";
                 return;
             }
 
-            elements.posts.innerHTML = filtered.map((post, index) => {
-                const isRead = appData.readSlugs.includes(post.slug);
-                return `
-                    <article class="post-card ${isRead ? "is-read" : ""}" style="animation-delay: ${Math.min(index * 45, 360)}ms;">
-                        ${buildCoverHTML(post)}
-                        <a class="post-card-body" href="#/post/${encodeURIComponent(post.slug)}">
-                            <div class="post-meta-row">
-                                <time datetime="${escapeHTML(post.date)}">${formatDate(post.date)}</time>
-                                <span class="meta-sep"></span>
-                                <span>${escapeHTML(post.readTime || estimateReadTime(post.description))}</span>
-                                ${isRead ? `<span class="meta-sep"></span><span class="read-pill">Leído</span>` : ""}
-                            </div>
-                            <h2 class="post-card-title">${escapeHTML(post.title)}</h2>
-                            <p class="post-card-desc">${escapeHTML(post.description)}</p>
-                            <div class="post-card-footer">
-                                <span class="read-cta">
-                                    Leer artículo
-                                    <i data-lucide="arrow-up-right" size="14"></i>
-                                </span>
-                            </div>
-                        </a>
-                    </article>
-                `;
-            }).join("");
+            // Professional UX Layout: Featured Post (First item) + Secondary Grid
+            const [featuredPost, ...gridPosts] = filtered;
+            const isFeaturedRead = appData.readSlugs.includes(featuredPost.slug);
+
+            elements.featured.innerHTML = `
+                <div class="featured-heading-row">
+                    <span class="featured-title-text">Featured</span>
+                </div>
+                <article class="featured-card ${isFeaturedRead ? "is-read" : ""}">
+                    ${buildCoverHTML(featuredPost, true)}
+                    <a class="featured-card-body" href="#/post/${encodeURIComponent(featuredPost.slug)}">
+                        <div class="post-meta-row">
+                            <time datetime="${escapeHTML(featuredPost.date)}">${formatDate(featuredPost.date)}</time>
+                            <span class="meta-sep"></span>
+                            <span>${escapeHTML(featuredPost.readTime || estimateReadTime(featuredPost.description))}</span>
+                            ${isFeaturedRead ? `<span class="meta-sep"></span><span class="read-pill">Leído</span>` : ""}
+                        </div>
+                        <h2 class="featured-title">${escapeHTML(featuredPost.title)}</h2>
+                        <p class="featured-desc">${escapeHTML(featuredPost.description)}</p>
+                        <div class="post-card-footer">
+                            <span class="read-cta">
+                                Leer artículo completo
+                                <i data-lucide="arrow-up-right" size="14"></i>
+                            </span>
+                        </div>
+                    </a>
+                </article>
+            `;
+
+            if (gridPosts.length > 0) {
+                elements.gridDivider.hidden = false;
+                elements.posts.innerHTML = gridPosts.map((post, index) => {
+                    const isRead = appData.readSlugs.includes(post.slug);
+                    return `
+                        <article class="post-card ${isRead ? "is-read" : ""}" style="animation-delay: ${Math.min(index * 45, 360)}ms;">
+                            ${buildCoverHTML(post, false)}
+                            <a class="post-card-body" href="#/post/${encodeURIComponent(post.slug)}">
+                                <div class="post-meta-row">
+                                    <time datetime="${escapeHTML(post.date)}">${formatDate(post.date)}</time>
+                                    <span class="meta-sep"></span>
+                                    <span>${escapeHTML(post.readTime || estimateReadTime(post.description))}</span>
+                                    ${isRead ? `<span class="meta-sep"></span><span class="read-pill">Leído</span>` : ""}
+                                </div>
+                                <h2 class="post-card-title">${escapeHTML(post.title)}</h2>
+                                <p class="post-card-desc">${escapeHTML(post.description)}</p>
+                                <div class="post-card-footer">
+                                    <span class="read-cta">
+                                        Leer
+                                        <i data-lucide="arrow-up-right" size="14"></i>
+                                    </span>
+                                </div>
+                            </a>
+                        </article>
+                    `;
+                }).join("");
+            } else {
+                elements.gridDivider.hidden = true;
+                elements.posts.innerHTML = "";
+            }
         }
 
         function renderApp() {
@@ -634,6 +654,42 @@
             }
         }
 
+        const INITIAL_POSTS = [
+            {
+                slug: "actualizacion-diciembre-2026",
+                title: "Homescreen despliega su actualización masiva de invierno con soporte multicapa",
+                description: "Novedades de arquitectura, mejoras de rendimiento en transiciones táctiles y optimización de widgets inteligentes en el ecosistema.",
+                date: "2026-12-04",
+                category: "Proyecto",
+                readTime: "4 min",
+                image: "https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?q=80&w=1200&auto=format&fit=crop",
+                path: "posts/actualizacion.html",
+                sampleHTML: "<p>Homescreen da un salto cualitativo con esta versión de diciembre, centrada en la fluidez visual y la personalización avanzada de escritorios virtuales.</p><h2>Puntos clave de la actualización</h2><ul><li>Rediseño completo del motor de renderizado Neo-Glass.</li><li>Soporte nativo para widgets interactivos con estado local.</li><li>Mejoras significativas en el consumo energético móvil.</li></ul><blockquote>La elegancia no es destacar, sino hacer que todo funcione sin esfuerzo aparente.</blockquote>"
+            },
+            {
+                slug: "bienvenida",
+                title: "Bienvenido al blog oficial de Homescreen",
+                description: "Un nuevo espacio para compartir novedades, mejoras, ideas y pequeñas guías sobre el desarrollo del proyecto.",
+                date: "2026-12-01",
+                category: "General",
+                readTime: "2 min",
+                image: "",
+                path: "posts/bienvenida.html",
+                sampleHTML: "<p>Un nuevo espacio para compartir novedades, mejoras, ideas y pequeñas guías sobre el proyecto.</p><h2>Nuestra visión</h2><p>Queremos construir herramientas robustas, elegantes y perfectamente adaptadas a los estándares modernos de diseño web y experiencia de usuario.</p>"
+            },
+            {
+                slug: "guia-organizacion-espacios",
+                title: "Cómo estructurar espacios de trabajo sin saturación visual",
+                description: "Principios prácticos para agrupar accesos, reducir ruido cognitivo y mantener jerarquía en pantallas diarias.",
+                category: "Guías",
+                date: "2026-11-20",
+                readTime: "3 min",
+                image: "https://images.unsplash.com/photo-1550745165-9bc0b252726f?q=80&w=800&auto=format&fit=crop",
+                path: "posts/guia.html",
+                sampleHTML: "<p>Una buena distribución parte de limitar las categorías visibles de primer nivel y relegar las acciones secundarias a gestos naturales.</p><h3>Regla de los tres niveles</h3><p>Prioriza lo que consultas a diario, agrupa lo semanal por contexto y archiva lo puntual para mantener la pantalla despejada.</p>"
+            }
+        ];
+
         async function init() {
             document.getElementById("year").textContent = new Date().getFullYear();
 
@@ -659,9 +715,9 @@
                 const response = await fetch("posts.json", { cache: "no-cache" });
                 if (!response.ok) throw new Error(`HTTP ${response.status}`);
                 const data = await response.json();
-                appData.posts = Array.isArray(data) && data.length ? data : SAMPLE_POSTS;
+                appData.posts = Array.isArray(data) && data.length ? data : INITIAL_POSTS;
             } catch (_) {
-                appData.posts = SAMPLE_POSTS;
+                appData.posts = INITIAL_POSTS;
             }
 
             renderApp();
@@ -724,7 +780,7 @@
             renderApp();
         });
 
-        elements.posts.addEventListener("click", event => {
+        document.addEventListener("click", event => {
             const shareBtn = event.target.closest("[data-share-slug]");
             if (shareBtn) {
                 event.preventDefault();
@@ -761,7 +817,7 @@
         });
 
         elements.fontIncBtn.addEventListener("click", () => {
-            if (appData.fontScale >= 1.22) {
+            if (appData.fontScale >= 1.25) {
                 triggerShake(elements.fontIncBtn);
                 return;
             }
