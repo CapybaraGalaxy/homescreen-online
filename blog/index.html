@@ -1,260 +1,811 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <meta name="theme-color" content="#000000">
-  <meta name="description" content="Novedades, ideas y guías de Homescreen.">
-  <title>Blog | Homescreen</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#000000" id="theme-color-meta">
+    <meta name="description" content="Novedades, ideas y guías de Homescreen.">
+    <title>Blog de Homescreen</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@200;300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+    <script src="https://unpkg.com/lucide@latest"></script>
 </head>
 <body>
-  <div class="app-container" id="main-view">
-    <header class="site-header">
-      <a class="brand" href="#/" aria-label="Inicio del blog de Homescreen">
-        <span class="brand-mark" aria-hidden="true">H</span>
-        <span class="brand-name">Homescreen <span>Blog</span></span>
-      </a>
-      <a class="header-link" href="https://capybaragalaxy.github.io/HOMESCREEN/" target="_blank" rel="noopener noreferrer">Ir a Homescreen <span aria-hidden="true">↗</span></a>
-    </header>
+    <div class="reading-progress" id="reading-progress" aria-hidden="true"></div>
 
-    <main class="main-content">
-      <section id="listing-view" aria-labelledby="page-title">
-        <div class="intro">
-          <p class="eyebrow">Novedades y artículos</p>
-          <h1 id="page-title">Ideas, novedades<br>y guías de Homescreen.</h1>
-          <p class="intro-copy">Un espacio para conocer las novedades del proyecto, descubrir funciones y compartir cómo sacarles partido.</p>
-          <div class="blog-meta"><span id="post-count">Cargando artículos…</span><span class="meta-dot"></span><span>Actualizado periódicamente</span></div>
-        </div>
-
-        <div class="toolbar">
-          <nav class="categories folders-scroll-area" id="categories" aria-label="Filtrar por categoría">
-            <button class="filter-chip active" type="button" data-category="Todas">Todos</button>
-          </nav>
-          <label class="search-box">
-            <i data-lucide="search" aria-hidden="true"></i>
-            <input id="search-input" type="search" placeholder="Buscar artículos…" autocomplete="off">
-            <kbd>/</kbd>
-          </label>
-        </div>
-
-        <section class="posts-grid" id="posts-list" aria-live="polite">
-          <p class="state-message">Cargando artículos…</p>
-        </section>
-        <p class="state-message empty-state" id="empty-state" hidden>No hay artículos que coincidan con la búsqueda.</p>
-      </section>
-
-      <article id="article-view" class="article-view" hidden>
-        <button class="back-link" id="back-button" type="button"><i data-lucide="arrow-left" aria-hidden="true"></i> Volver a artículos</button>
-        <div id="article-content"></div>
-      </article>
-    </main>
-
-    <footer class="site-footer">
-      <span>© <span id="year"></span> Homescreen</span>
-      <span>Hecho para compartir lo que construimos.</span>
-    </footer>
-  </div>
-
-  <script src="https://unpkg.com/lucide@latest"></script>
-  <script>
-    const appData = {
-      posts: [],
-      category: "Todas",
-      search: "",
-      loading: true
-    };
-
-    const elements = {
-      listing: document.getElementById("listing-view"),
-      article: document.getElementById("article-view"),
-      categories: document.getElementById("categories"),
-      posts: document.getElementById("posts-list"),
-      count: document.getElementById("post-count"),
-      search: document.getElementById("search-input"),
-      empty: document.getElementById("empty-state"),
-      articleContent: document.getElementById("article-content")
-    };
-
-    function escapeHTML(value = "") {
-      return String(value).replace(/[&<>"']/g, char => ({
-        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;"
-      })[char]);
-    }
-
-    function saveData() {
-      // La lista editorial se obtiene de posts.json; no se guarda contenido remoto en localStorage.
-      try {
-        localStorage.setItem("homescreen-blog-preferences", JSON.stringify({
-          category: appData.category,
-          search: appData.search
-        }));
-      } catch (error) {
-        console.warn("No se pudieron guardar las preferencias.", error);
-      }
-    }
-
-    function getFilteredPosts() {
-      const term = appData.search.trim().toLocaleLowerCase("es");
-      return appData.posts.filter(post => {
-        const matchesCategory = appData.category === "Todas" || post.category === appData.category;
-        const haystack = `${post.title} ${post.description} ${post.category}`.toLocaleLowerCase("es");
-        return matchesCategory && (!term || haystack.includes(term));
-      });
-    }
-
-    function renderCategories() {
-      const categories = ["Todas", ...new Set(appData.posts.map(post => post.category).filter(Boolean))];
-      elements.categories.innerHTML = categories.map(category => `
-        <button class="filter-chip ${appData.category === category ? "active" : ""}"
-          type="button" data-category="${escapeHTML(category)}">${category === "Todas" ? "Todos" : escapeHTML(category)}</button>
-      `).join("");
-    }
-
-    function renderPosts() {
-      const posts = getFilteredPosts();
-      elements.count.textContent = `${appData.posts.length} ${appData.posts.length === 1 ? "artículo" : "artículos"}`;
-      elements.empty.hidden = posts.length !== 0;
-
-      if (!posts.length) {
-        elements.posts.innerHTML = "";
-        return;
-      }
-
-      elements.posts.innerHTML = posts.map(post => `
-        <a class="post-card" href="#/post/${encodeURIComponent(post.slug)}">
-          ${post.image ? `<div class="post-image"><img src="${escapeHTML(post.image)}" alt="" loading="lazy"></div>` : ""}
-          <div class="post-card-content">
-            <div class="post-card-meta">
-              <span class="category-label">${escapeHTML(post.category || "General")}</span>
-              <time datetime="${escapeHTML(post.date)}">${formatDate(post.date)}</time>
+    <div class="app-container" id="main-view">
+        <header class="site-header">
+            <div class="header-left">
+                <a class="brand" href="#/" aria-label="Inicio del blog de Homescreen">
+                    <div class="app-icon-badge">
+                        <i data-lucide="layers" size="18"></i>
+                    </div>
+                    <div class="brand-title-wrap">
+                        <span class="brand-name">Blog de Homescreen</span>
+                        <span class="header-counter" id="post-count">0 artículos</span>
+                    </div>
+                </a>
             </div>
-            <h2>${escapeHTML(post.title)}</h2>
-            <p>${escapeHTML(post.description)}</p>
-            <span class="read-link">Leer artículo <i data-lucide="arrow-up-right" aria-hidden="true"></i></span>
-          </div>
-        </a>
-      `).join("");
-      refreshIcons();
-    }
 
-    function formatDate(dateString) {
-      const date = new Date(`${dateString}T12:00:00`);
-      if (Number.isNaN(date.getTime())) return "";
-      return new Intl.DateTimeFormat("es-ES", { day: "numeric", month: "short", year: "numeric" }).format(date);
-    }
+            <div class="header-actions">
+                <button class="icon-btn" id="bookmark-filter-btn" type="button" title="Artículos guardados (B)" aria-label="Filtrar artículos guardados">
+                    <i data-lucide="bookmark" size="16"></i>
+                    <span class="badge-dot" id="bookmark-dot" hidden></span>
+                </button>
+                <button class="icon-btn" id="theme-toggle" type="button" title="Cambiar tema (T)" aria-label="Cambiar entre modo oscuro y claro">
+                    <i data-lucide="sun" size="16" id="theme-icon"></i>
+                </button>
+                <a class="header-ext-link" href="https://capybaragalaxy.github.io/HOMESCREEN/" target="_blank" rel="noopener noreferrer">
+                    <span>Homescreen</span>
+                    <i data-lucide="arrow-up-right" size="14"></i>
+                </a>
+            </div>
+        </header>
 
-    function renderApp() {
-      renderCategories();
-      renderPosts();
-      saveData();
-      refreshIcons();
-    }
+        <main class="main-content">
+            <section id="listing-view" class="view-stage" aria-label="Listado de artículos">
+                <div class="nav-bar">
+                    <nav class="folders-scroll-area" id="categories" aria-label="Categorías">
+                        <button class="filter-chip active" type="button" data-category="Todas">Todos</button>
+                    </nav>
 
-    async function openArticle(slug) {
-      const post = appData.posts.find(item => item.slug === slug);
-      if (!post) {
-        elements.articleContent.innerHTML = `<div class="error-panel"><h1>Artículo no encontrado</h1><p>Puede que el artículo se haya movido o eliminado.</p></div>`;
-      } else {
-        elements.articleContent.innerHTML = `<p class="state-message">Cargando artículo…</p>`;
-        try {
-          const response = await fetch(post.path);
-          if (!response.ok) throw new Error(`HTTP ${response.status}`);
-          const html = await response.text();
-          elements.articleContent.innerHTML = `
-            <header class="article-header">
-              <div class="post-card-meta"><span class="category-label">${escapeHTML(post.category || "General")}</span><time datetime="${escapeHTML(post.date)}">${formatDate(post.date)}</time></div>
-              <h1>${escapeHTML(post.title)}</h1>
-              <p class="article-lead">${escapeHTML(post.description)}</p>
-            </header>
-            <div class="article-body">${html}</div>
-          `;
-        } catch (error) {
-          elements.articleContent.innerHTML = `<div class="error-panel"><h1>No se pudo cargar el artículo</h1><p>Comprueba que la ruta <code>${escapeHTML(post.path)}</code> existe y que estás abriendo el blog desde un servidor web.</p></div>`;
+                    <div class="controls-cluster">
+                        <button class="icon-btn sort-btn" id="sort-toggle" type="button" title="Ordenar por fecha" aria-label="Cambiar orden de fecha">
+                            <i data-lucide="arrow-down-wide-narrow" size="16" id="sort-icon"></i>
+                        </button>
+
+                        <label class="search-pill" id="search-box">
+                            <i data-lucide="search" size="14"></i>
+                            <input id="search-input" type="search" placeholder="Buscar…" autocomplete="off">
+                            <button class="search-clear" id="search-clear" type="button" aria-label="Limpiar búsqueda">
+                                <i data-lucide="x" size="13"></i>
+                            </button>
+                            <kbd class="search-kbd">/</kbd>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="posts-grid" id="posts-list" aria-live="polite">
+                    <div class="skeleton-card"></div>
+                    <div class="skeleton-card"></div>
+                    <div class="skeleton-card"></div>
+                    <div class="skeleton-card"></div>
+                </div>
+
+                <div class="state-panel" id="empty-state" hidden>
+                    <h2>Sin resultados</h2>
+                    <p>No hay artículos que coincidan con los filtros activos.</p>
+                    <button class="pill-action reset-btn" id="reset-filters-btn" type="button">
+                        <i data-lucide="rotate-ccw" size="14"></i>
+                        <span>Restablecer filtros</span>
+                    </button>
+                </div>
+            </section>
+
+            <article id="article-view" class="view-stage article-shell" hidden>
+                <div class="article-topbar">
+                    <button class="pill-action" id="back-button" type="button" title="Volver (Esc)">
+                        <i data-lucide="arrow-left" size="15"></i>
+                        <span>Artículos</span>
+                    </button>
+
+                    <div class="article-actions-group">
+                        <div class="font-size-stepper" role="group" aria-label="Tamaño de lectura">
+                            <button class="stepper-btn" id="font-dec-btn" type="button" title="Reducir texto" aria-label="Reducir tamaño de texto">A-</button>
+                            <button class="stepper-btn" id="font-inc-btn" type="button" title="Aumentar texto" aria-label="Aumentar tamaño de texto">A+</button>
+                        </div>
+                        <button class="pill-action" id="article-bookmark-btn" type="button" aria-label="Guardar artículo">
+                            <i data-lucide="bookmark" size="15"></i>
+                            <span id="article-bookmark-label">Guardar</span>
+                        </button>
+                        <button class="pill-action" id="article-share-btn" type="button" aria-label="Compartir enlace del artículo">
+                            <i data-lucide="share-2" size="15"></i>
+                            <span>Compartir</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div id="article-content"></div>
+            </article>
+        </main>
+
+        <footer class="site-footer">
+            <span>© <span id="year"></span> Homescreen</span>
+            <span class="footer-shortcuts">Atajos: <kbd>/</kbd> buscar · <kbd>T</kbd> tema · <kbd>Esc</kbd> volver</span>
+        </footer>
+    </div>
+
+    <button class="back-to-top" id="back-to-top" type="button" aria-label="Subir arriba">
+        <i data-lucide="arrow-up" size="17"></i>
+    </button>
+
+    <div class="toast-container" id="toast" role="status" aria-live="polite">
+        <span class="toast-dot" id="toast-dot"></span>
+        <span id="toast-message">Enlace copiado</span>
+    </div>
+
+    <script>
+        const COVER_GRADIENTS = [
+            "linear-gradient(135deg, #1e293b 0%, #0f172a 55%, #312e81 100%)",
+            "linear-gradient(135deg, #18181b 0%, #27272a 55%, #3f3f46 100%)",
+            "linear-gradient(135deg, #064e3b 0%, #022c22 55%, #115e59 100%)",
+            "linear-gradient(135deg, #3b0764 0%, #1e1b4b 55%, #172554 100%)",
+            "linear-gradient(135deg, #4c0519 0%, #1f1218 55%, #2e1065 100%)"
+        ];
+
+        const SAMPLE_POSTS = [
+            {
+                slug: "bienvenida-homescreen-blog",
+                title: "Nuevo espacio editorial de Homescreen",
+                description: "Un entorno diseñado para documentar lanzamientos, decisiones de interfaz y guías prácticas de configuración.",
+                category: "Novedades",
+                date: "2026-11-28",
+                readTime: "2 min",
+                image: "",
+                sampleHTML: "<p>Este espacio reúne las actualizaciones clave de Homescreen con una lectura limpia, rápida y adaptada a cualquier pantalla.</p><h2>Qué encontrarás aquí</h2><ul><li>Notas de versión detalladas con ejemplos visuales.</li><li>Guías de personalización y flujos recomendados.</li><li>Decisiones de diseño detrás de cada componente.</li></ul><blockquote>Menos fricción visual significa más foco en lo importante.</blockquote>"
+            },
+            {
+                slug: "guia-organizacion-espacios",
+                title: "Cómo estructurar espacios de trabajo sin saturación visual",
+                description: "Principios prácticos para agrupar accesos, reducir ruido cognitivo y mantener jerarquía en pantallas diarias.",
+                category: "Guías",
+                date: "2026-11-20",
+                readTime: "4 min",
+                image: "",
+                sampleHTML: "<p>Una buena distribución parte de limitar las categorías visibles de primer nivel y relegar las acciones secundarias a gestos naturales.</p><h3>Regla de los tres niveles</h3><p>Prioriza lo que consultas a diario, agrupa lo semanal por contexto y archiva lo puntual para mantener la pantalla despejada.</p>"
+            }
+        ];
+
+        const appData = {
+            posts: [],
+            category: "Todas",
+            search: "",
+            sortOrder: "desc",
+            onlyBookmarks: false,
+            bookmarks: [],
+            readSlugs: [],
+            theme: "dark",
+            fontScale: 1,
+            currentSlug: null
+        };
+
+        const elements = {
+            listing: document.getElementById("listing-view"),
+            article: document.getElementById("article-view"),
+            categories: document.getElementById("categories"),
+            posts: document.getElementById("posts-list"),
+            count: document.getElementById("post-count"),
+            search: document.getElementById("search-input"),
+            searchBox: document.getElementById("search-box"),
+            searchClear: document.getElementById("search-clear"),
+            empty: document.getElementById("empty-state"),
+            resetFiltersBtn: document.getElementById("reset-filters-btn"),
+            articleContent: document.getElementById("article-content"),
+            themeToggle: document.getElementById("theme-toggle"),
+            themeIcon: document.getElementById("theme-icon"),
+            themeMeta: document.getElementById("theme-color-meta"),
+            sortToggle: document.getElementById("sort-toggle"),
+            sortIcon: document.getElementById("sort-icon"),
+            bookmarkFilterBtn: document.getElementById("bookmark-filter-btn"),
+            bookmarkDot: document.getElementById("bookmark-dot"),
+            articleBookmarkBtn: document.getElementById("article-bookmark-btn"),
+            articleBookmarkLabel: document.getElementById("article-bookmark-label"),
+            articleShareBtn: document.getElementById("article-share-btn"),
+            fontDecBtn: document.getElementById("font-dec-btn"),
+            fontIncBtn: document.getElementById("font-inc-btn"),
+            progress: document.getElementById("reading-progress"),
+            backToTop: document.getElementById("back-to-top"),
+            toast: document.getElementById("toast"),
+            toastDot: document.getElementById("toast-dot"),
+            toastMessage: document.getElementById("toast-message")
+        };
+
+        let toastTimer = null;
+
+        function showToast(message, isError = false) {
+            elements.toastMessage.textContent = message;
+            elements.toastDot.style.background = isError ? "var(--accent-danger)" : "var(--accent-success)";
+            elements.toast.classList.add("visible");
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                elements.toast.classList.remove("visible");
+            }, 2500);
         }
-      }
-      elements.listing.hidden = true;
-      elements.article.hidden = false;
-      window.scrollTo({ top: 0, behavior: "instant" });
-      refreshIcons();
-    }
 
-    function showListing() {
-      elements.article.hidden = true;
-      elements.listing.hidden = false;
-      window.scrollTo({ top: 0, behavior: "instant" });
-    }
+        function triggerShake(el) {
+            if (!el) return;
+            el.classList.remove("error-shake");
+            void el.offsetWidth;
+            el.classList.add("error-shake");
+            setTimeout(() => el.classList.remove("error-shake"), 320);
+        }
 
-    function handleRoute() {
-      const match = location.hash.match(/^#\/post\/([^/]+)$/);
-      if (match) {
-        let slug = match[1];
-        try { slug = decodeURIComponent(slug); } catch (_) {}
-        openArticle(slug);
-      } else {
-        showListing();
-      }
-    }
+        function escapeHTML(value = "") {
+            return String(value).replace(/[&<>"']/g, char => ({
+                "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;"
+            })[char]);
+        }
 
-    function refreshIcons() {
-      if (window.lucide) lucide.createIcons();
-    }
+        function hashGradient(str = "") {
+            let hash = 0;
+            for (let i = 0; i < str.length; i++) {
+                hash = str.charCodeAt(i) + ((hash << 5) - hash);
+            }
+            return COVER_GRADIENTS[Math.abs(hash) % COVER_GRADIENTS.length];
+        }
 
-    async function init() {
-      document.getElementById("year").textContent = new Date().getFullYear();
+        function estimateReadTime(text = "") {
+            const words = text.trim().split(/\s+/).filter(Boolean).length;
+            const mins = Math.max(1, Math.round(words / 200));
+            return `${mins} min`;
+        }
 
-      try {
-        const response = await fetch("posts.json", { cache: "no-cache" });
-        if (!response.ok) throw new Error(`HTTP ${response.status}`);
-        appData.posts = await response.json();
-        appData.posts.sort((a, b) => new Date(b.date) - new Date(a.date));
+        function formatDate(dateString) {
+            const date = new Date(`${dateString}T12:00:00`);
+            if (Number.isNaN(date.getTime())) return "";
+            return new Intl.DateTimeFormat("es-ES", {
+                day: "numeric",
+                month: "short",
+                year: "numeric"
+            }).format(date);
+        }
 
-        try {
-          const preferences = JSON.parse(localStorage.getItem("homescreen-blog-preferences") || "{}");
-          appData.category = preferences.category || "Todas";
-          appData.search = preferences.search || "";
-          elements.search.value = appData.search;
-        } catch (_) {}
+        function applyTheme(theme) {
+            appData.theme = theme;
+            document.documentElement.setAttribute("data-theme", theme);
+            elements.themeMeta.setAttribute("content", theme === "light" ? "#F5F5F7" : "#000000");
+            elements.themeIcon.setAttribute("data-lucide", theme === "light" ? "moon" : "sun");
+            refreshIcons();
+        }
 
-        appData.loading = false;
-        renderApp();
-        handleRoute();
-      } catch (error) {
-        elements.posts.innerHTML = `<div class="error-panel"><h2>No se pudieron cargar los artículos</h2><p>Comprueba que <code>posts.json</code> está en la misma carpeta que <code>index.html</code>.</p></div>`;
-        elements.count.textContent = "No disponible";
-      }
-    }
+        function applyFontScale(scale) {
+            appData.fontScale = Math.min(1.25, Math.max(0.9, Number(scale.toFixed(2))));
+            document.documentElement.style.setProperty("--article-scale", appData.fontScale);
+        }
 
-    elements.categories.addEventListener("click", event => {
-      const button = event.target.closest("[data-category]");
-      if (!button) return;
-      appData.category = button.dataset.category;
-      renderApp();
-    });
+        function saveData() {
+            try {
+                localStorage.setItem("homescreen-blog-v2", JSON.stringify({
+                    category: appData.category,
+                    search: appData.search,
+                    sortOrder: appData.sortOrder,
+                    bookmarks: appData.bookmarks,
+                    readSlugs: appData.readSlugs,
+                    theme: appData.theme,
+                    fontScale: appData.fontScale
+                }));
+            } catch (_) {}
+        }
 
-    elements.search.addEventListener("input", event => {
-      appData.search = event.target.value;
-      renderPosts();
-      saveData();
-    });
+        function getPostUrl(slug) {
+            const base = window.location.href.split("#")[0];
+            return `${base}#/post/${encodeURIComponent(slug)}`;
+        }
 
-    document.getElementById("back-button").addEventListener("click", () => {
-      location.hash = "#/";
-    });
+        async function sharePost(post) {
+            const url = getPostUrl(post.slug);
+            const shareData = {
+                title: post.title,
+                text: post.description || post.title,
+                url: url
+            };
 
-    document.addEventListener("keydown", event => {
-      if (event.key === "/" && !["INPUT", "TEXTAREA"].includes(document.activeElement.tagName)) {
-        event.preventDefault();
-        elements.search.focus();
-      }
-      if (event.key === "Escape" && !elements.article.hidden) location.hash = "#/";
-    });
+            if (navigator.share && navigator.canShare && navigator.canShare(shareData)) {
+                try {
+                    await navigator.share(shareData);
+                    return;
+                } catch (err) {
+                    if (err.name === "AbortError") return;
+                }
+            }
 
-    window.addEventListener("hashchange", handleRoute);
-    window.addEventListener("load", init);
-  </script>
+            try {
+                await navigator.clipboard.writeText(url);
+                showToast("Enlace copiado al portapapeles");
+            } catch (_) {
+                const input = document.createElement("input");
+                input.value = url;
+                document.body.appendChild(input);
+                input.select();
+                document.execCommand("copy");
+                document.body.removeChild(input);
+                showToast("Enlace copiado al portapapeles");
+            }
+        }
+
+        function toggleBookmark(slug) {
+            const idx = appData.bookmarks.indexOf(slug);
+            if (idx === -1) {
+                appData.bookmarks.push(slug);
+                showToast("Artículo guardado");
+            } else {
+                appData.bookmarks.splice(idx, 1);
+                showToast("Eliminado de guardados");
+            }
+            saveData();
+            renderApp();
+            updateArticleBookmarkUI();
+        }
+
+        function markAsRead(slug) {
+            if (!appData.readSlugs.includes(slug)) {
+                appData.readSlugs.push(slug);
+                saveData();
+            }
+        }
+
+        function updateArticleBookmarkUI() {
+            if (!appData.currentSlug) return;
+            const isSaved = appData.bookmarks.includes(appData.currentSlug);
+            elements.articleBookmarkBtn.classList.toggle("active", isSaved);
+            elements.articleBookmarkLabel.textContent = isSaved ? "Guardado" : "Guardar";
+        }
+
+        function getFilteredPosts() {
+            const term = appData.search.trim().toLocaleLowerCase("es");
+            const filtered = appData.posts.filter(post => {
+                const matchesCategory = appData.category === "Todas" || post.category === appData.category;
+                const matchesBookmark = !appData.onlyBookmarks || appData.bookmarks.includes(post.slug);
+                const haystack = `${post.title} ${post.description} ${post.category}`.toLocaleLowerCase("es");
+                return matchesCategory && matchesBookmark && (!term || haystack.includes(term));
+            });
+
+            return filtered.sort((a, b) => {
+                const diff = new Date(b.date) - new Date(a.date);
+                return appData.sortOrder === "desc" ? diff : -diff;
+            });
+        }
+
+        function renderCategories() {
+            const categories = ["Todas", ...new Set(appData.posts.map(p => p.category).filter(Boolean))];
+            elements.categories.innerHTML = categories.map(cat => `
+                <button class="filter-chip ${appData.category === cat ? "active" : ""}"
+                    type="button" data-category="${escapeHTML(cat)}">
+                    ${cat === "Todas" ? "Todos" : escapeHTML(cat)}
+                </button>
+            `).join("");
+        }
+
+        function buildCoverHTML(post) {
+            const isSaved = appData.bookmarks.includes(post.slug);
+            const categoryBadge = `<span class="cover-badge-floating">${escapeHTML(post.category || "General")}</span>`;
+            const actionsOverlay = `
+                <div class="cover-actions-floating">
+                    <button class="cover-action-btn ${isSaved ? "saved" : ""}" type="button" data-bookmark-slug="${escapeHTML(post.slug)}" title="${isSaved ? "Quitar de guardados" : "Guardar artículo"}" aria-label="Guardar ${escapeHTML(post.title)}">
+                        <i data-lucide="bookmark" size="13"></i>
+                    </button>
+                    <button class="cover-action-btn" type="button" data-share-slug="${escapeHTML(post.slug)}" title="Compartir enlace" aria-label="Compartir ${escapeHTML(post.title)}">
+                        <i data-lucide="share-2" size="13"></i>
+                    </button>
+                </div>
+            `;
+
+            if (post.image) {
+                return `
+                    <div class="post-cover">
+                        ${categoryBadge}
+                        ${actionsOverlay}
+                        <img src="${escapeHTML(post.image)}" alt="${escapeHTML(post.title)}" loading="lazy">
+                    </div>
+                `;
+            }
+
+            return `
+                <div class="post-cover">
+                    ${categoryBadge}
+                    ${actionsOverlay}
+                    <div class="post-cover-fallback" style="background: ${hashGradient(post.slug)};">
+                        <i data-lucide="sparkles" size="22" class="fallback-icon"></i>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderPosts() {
+            const filtered = getFilteredPosts();
+            const label = `${filtered.length} ${filtered.length === 1 ? "artículo" : "artículos"}`;
+            if (elements.count.textContent !== label) {
+                elements.count.textContent = label;
+                elements.count.classList.remove("pulse");
+                void elements.count.offsetWidth;
+                elements.count.classList.add("pulse");
+            }
+
+            elements.bookmarkFilterBtn.classList.toggle("active", appData.onlyBookmarks);
+            elements.bookmarkDot.hidden = appData.bookmarks.length === 0;
+            elements.searchClear.classList.toggle("visible", appData.search.length > 0);
+            elements.sortIcon.setAttribute("data-lucide", appData.sortOrder === "desc" ? "arrow-down-wide-narrow" : "arrow-up-narrow-wide");
+            elements.empty.hidden = filtered.length !== 0;
+
+            if (!filtered.length) {
+                elements.posts.innerHTML = "";
+                return;
+            }
+
+            elements.posts.innerHTML = filtered.map((post, index) => {
+                const isRead = appData.readSlugs.includes(post.slug);
+                return `
+                    <article class="post-card ${isRead ? "is-read" : ""}" style="animation-delay: ${Math.min(index * 45, 360)}ms;">
+                        ${buildCoverHTML(post)}
+                        <a class="post-card-body" href="#/post/${encodeURIComponent(post.slug)}">
+                            <div class="post-meta-row">
+                                <time datetime="${escapeHTML(post.date)}">${formatDate(post.date)}</time>
+                                <span class="meta-sep"></span>
+                                <span>${escapeHTML(post.readTime || estimateReadTime(post.description))}</span>
+                                ${isRead ? `<span class="meta-sep"></span><span class="read-pill">Leído</span>` : ""}
+                            </div>
+                            <h2 class="post-card-title">${escapeHTML(post.title)}</h2>
+                            <p class="post-card-desc">${escapeHTML(post.description)}</p>
+                            <div class="post-card-footer">
+                                <span class="read-cta">
+                                    Leer artículo
+                                    <i data-lucide="arrow-up-right" size="14"></i>
+                                </span>
+                            </div>
+                        </a>
+                    </article>
+                `;
+            }).join("");
+        }
+
+        function renderApp() {
+            renderCategories();
+            renderPosts();
+            refreshIcons();
+        }
+
+        function transitionViews(hideEl, showEl, callback) {
+            hideEl.classList.add("view-exit");
+            setTimeout(() => {
+                hideEl.hidden = true;
+                hideEl.classList.remove("view-exit");
+                if (callback) callback();
+                showEl.hidden = false;
+                showEl.classList.remove("view-enter");
+                void showEl.offsetWidth;
+                showEl.classList.add("view-enter");
+                window.scrollTo({ top: 0, behavior: "instant" });
+            }, 220);
+        }
+
+        function enhanceCodeBlocks(container) {
+            container.querySelectorAll("pre").forEach(pre => {
+                if (pre.parentElement && pre.parentElement.classList.contains("code-wrapper")) return;
+                const wrapper = document.createElement("div");
+                wrapper.className = "code-wrapper";
+                const copyBtn = document.createElement("button");
+                copyBtn.type = "button";
+                copyBtn.className = "copy-code-btn";
+                copyBtn.textContent = "Copiar";
+                copyBtn.addEventListener("click", async () => {
+                    try {
+                        await navigator.clipboard.writeText(pre.textContent || "");
+                        copyBtn.textContent = "Copiado";
+                        showToast("Código copiado");
+                        setTimeout(() => { copyBtn.textContent = "Copiar"; }, 1800);
+                    } catch (_) {
+                        showToast("No se pudo copiar", true);
+                    }
+                });
+                pre.parentNode.insertBefore(wrapper, pre);
+                wrapper.appendChild(copyBtn);
+                wrapper.appendChild(pre);
+            });
+        }
+
+        async function openArticle(slug) {
+            appData.currentSlug = slug;
+            const orderedPosts = getFilteredPosts().length ? getFilteredPosts() : appData.posts;
+            const postIndex = orderedPosts.findIndex(item => item.slug === slug);
+            const post = orderedPosts[postIndex] || appData.posts.find(item => item.slug === slug);
+
+            const renderContent = async () => {
+                updateArticleBookmarkUI();
+                if (!post) {
+                    elements.articleContent.innerHTML = `
+                        <div class="state-panel error">
+                            <h2>Artículo no encontrado</h2>
+                            <p>El enlace puede haber cambiado o el artículo ya no está disponible.</p>
+                        </div>
+                    `;
+                    return;
+                }
+
+                elements.articleContent.innerHTML = `<div class="skeleton-card article-skeleton"></div>`;
+                try {
+                    let html = "";
+                    if (post.sampleHTML) {
+                        html = post.sampleHTML;
+                    } else {
+                        const response = await fetch(post.path);
+                        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+                        html = await response.text();
+                    }
+
+                    markAsRead(post.slug);
+                    const tempDiv = document.createElement("div");
+                    tempDiv.innerHTML = html;
+                    const computedReadTime = post.readTime || estimateReadTime(tempDiv.textContent || post.description);
+
+                    const prevPost = postIndex >= 0 ? orderedPosts[postIndex + 1] : null;
+                    const nextPost = postIndex > 0 ? orderedPosts[postIndex - 1] : null;
+
+                    const coverBlock = post.image
+                        ? `<div class="article-hero-cover"><img src="${escapeHTML(post.image)}" alt="${escapeHTML(post.title)}"></div>`
+                        : `<div class="article-hero-cover" style="background: ${hashGradient(post.slug)};"></div>`;
+
+                    const navFooter = (prevPost || nextPost) ? `
+                        <nav class="article-nav-footer" aria-label="Navegación entre artículos">
+                            ${prevPost ? `
+                                <a class="article-nav-card prev" href="#/post/${encodeURIComponent(prevPost.slug)}">
+                                    <span class="article-nav-label"><i data-lucide="arrow-left" size="12"></i> Anterior</span>
+                                    <span class="article-nav-title">${escapeHTML(prevPost.title)}</span>
+                                </a>
+                            ` : `<div></div>`}
+                            ${nextPost ? `
+                                <a class="article-nav-card next" href="#/post/${encodeURIComponent(nextPost.slug)}">
+                                    <span class="article-nav-label">Siguiente <i data-lucide="arrow-right" size="12"></i></span>
+                                    <span class="article-nav-title">${escapeHTML(nextPost.title)}</span>
+                                </a>
+                            ` : `<div></div>`}
+                        </nav>
+                    ` : "";
+
+                    elements.articleContent.innerHTML = `
+                        ${coverBlock}
+                        <header class="article-header">
+                            <span class="article-category-pill">${escapeHTML(post.category || "General")}</span>
+                            <h1>${escapeHTML(post.title)}</h1>
+                            <p class="article-lead">${escapeHTML(post.description)}</p>
+                            <div class="article-meta-bar">
+                                <time datetime="${escapeHTML(post.date)}">${formatDate(post.date)}</time>
+                                <span class="meta-sep"></span>
+                                <span>Lectura de ${escapeHTML(computedReadTime)}</span>
+                            </div>
+                        </header>
+                        <div class="article-body" id="article-body">${html}</div>
+                        ${navFooter}
+                    `;
+                    enhanceCodeBlocks(document.getElementById("article-body"));
+                    document.title = `${post.title} · Blog de Homescreen`;
+                    refreshIcons();
+                } catch (_) {
+                    elements.articleContent.innerHTML = `
+                        <div class="state-panel error">
+                            <h2>No se pudo cargar el contenido</h2>
+                            <p>Verifica que el archivo <code>${escapeHTML(post.path)}</code> sea accesible desde el servidor.</p>
+                        </div>
+                    `;
+                }
+            };
+
+            if (!elements.listing.hidden) {
+                transitionViews(elements.listing, elements.article, renderContent);
+            } else {
+                elements.article.hidden = false;
+                await renderContent();
+                window.scrollTo({ top: 0, behavior: "smooth" });
+            }
+        }
+
+        function showListing() {
+            appData.currentSlug = null;
+            document.title = "Blog de Homescreen";
+            elements.progress.classList.remove("visible");
+
+            if (!elements.article.hidden) {
+                transitionViews(elements.article, elements.listing, () => {
+                    renderApp();
+                });
+            } else {
+                elements.listing.hidden = false;
+                elements.listing.classList.add("view-enter");
+            }
+        }
+
+        function handleRoute() {
+            const match = location.hash.match(/^#\/post\/([^/]+)$/);
+            if (match) {
+                let slug = match[1];
+                try { slug = decodeURIComponent(slug); } catch (_) {}
+                openArticle(slug);
+            } else {
+                showListing();
+            }
+        }
+
+        function refreshIcons() {
+            if (window.lucide) lucide.createIcons();
+        }
+
+        function updateScrollIndicators() {
+            const scrollTop = window.scrollY;
+            elements.backToTop.classList.toggle("visible", scrollTop > 360);
+
+            if (!elements.article.hidden) {
+                const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+                const progress = docHeight > 0 ? Math.min(100, Math.max(0, (scrollTop / docHeight) * 100)) : 0;
+                elements.progress.style.width = `${progress}%`;
+                elements.progress.classList.add("visible");
+            } else {
+                elements.progress.classList.remove("visible");
+            }
+        }
+
+        async function init() {
+            document.getElementById("year").textContent = new Date().getFullYear();
+
+            try {
+                const saved = JSON.parse(localStorage.getItem("homescreen-blog-v2") || "{}");
+                if (saved.theme) appData.theme = saved.theme;
+                else if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches) {
+                    appData.theme = "light";
+                }
+                appData.category = saved.category || "Todas";
+                appData.search = saved.search || "";
+                appData.sortOrder = saved.sortOrder || "desc";
+                appData.bookmarks = Array.isArray(saved.bookmarks) ? saved.bookmarks : [];
+                appData.readSlugs = Array.isArray(saved.readSlugs) ? saved.readSlugs : [];
+                if (saved.fontScale) appData.fontScale = saved.fontScale;
+                elements.search.value = appData.search;
+            } catch (_) {}
+
+            applyTheme(appData.theme);
+            applyFontScale(appData.fontScale);
+
+            try {
+                const response = await fetch("posts.json", { cache: "no-cache" });
+                if (!response.ok) throw new Error(`HTTP ${response.status}`);
+                const data = await response.json();
+                appData.posts = Array.isArray(data) && data.length ? data : SAMPLE_POSTS;
+            } catch (_) {
+                appData.posts = SAMPLE_POSTS;
+            }
+
+            renderApp();
+            handleRoute();
+        }
+
+        elements.themeToggle.addEventListener("click", () => {
+            applyTheme(appData.theme === "dark" ? "light" : "dark");
+            saveData();
+        });
+
+        elements.sortToggle.addEventListener("click", () => {
+            appData.sortOrder = appData.sortOrder === "desc" ? "asc" : "desc";
+            saveData();
+            renderApp();
+            showToast(appData.sortOrder === "desc" ? "Más recientes primero" : "Más antiguos primero");
+        });
+
+        elements.bookmarkFilterBtn.addEventListener("click", () => {
+            if (!appData.onlyBookmarks && appData.bookmarks.length === 0) {
+                triggerShake(elements.bookmarkFilterBtn);
+                showToast("Aún no tienes artículos guardados", true);
+                return;
+            }
+            appData.onlyBookmarks = !appData.onlyBookmarks;
+            renderPosts();
+            refreshIcons();
+        });
+
+        elements.categories.addEventListener("click", event => {
+            const button = event.target.closest("[data-category]");
+            if (!button) return;
+            appData.category = button.dataset.category;
+            saveData();
+            renderApp();
+        });
+
+        elements.search.addEventListener("input", event => {
+            appData.search = event.target.value;
+            saveData();
+            renderPosts();
+            refreshIcons();
+        });
+
+        elements.searchClear.addEventListener("click", () => {
+            appData.search = "";
+            elements.search.value = "";
+            elements.search.focus();
+            saveData();
+            renderPosts();
+            refreshIcons();
+        });
+
+        elements.resetFiltersBtn.addEventListener("click", () => {
+            appData.category = "Todas";
+            appData.search = "";
+            appData.onlyBookmarks = false;
+            elements.search.value = "";
+            saveData();
+            renderApp();
+        });
+
+        elements.posts.addEventListener("click", event => {
+            const shareBtn = event.target.closest("[data-share-slug]");
+            if (shareBtn) {
+                event.preventDefault();
+                event.stopPropagation();
+                const post = appData.posts.find(p => p.slug === shareBtn.dataset.shareSlug);
+                if (post) sharePost(post);
+                return;
+            }
+
+            const bookmarkBtn = event.target.closest("[data-bookmark-slug]");
+            if (bookmarkBtn) {
+                event.preventDefault();
+                event.stopPropagation();
+                toggleBookmark(bookmarkBtn.dataset.bookmarkSlug);
+            }
+        });
+
+        elements.articleShareBtn.addEventListener("click", () => {
+            const post = appData.posts.find(p => p.slug === appData.currentSlug);
+            if (post) sharePost(post);
+        });
+
+        elements.articleBookmarkBtn.addEventListener("click", () => {
+            if (appData.currentSlug) toggleBookmark(appData.currentSlug);
+        });
+
+        elements.fontDecBtn.addEventListener("click", () => {
+            if (appData.fontScale <= 0.9) {
+                triggerShake(elements.fontDecBtn);
+                return;
+            }
+            applyFontScale(appData.fontScale - 0.08);
+            saveData();
+        });
+
+        elements.fontIncBtn.addEventListener("click", () => {
+            if (appData.fontScale >= 1.22) {
+                triggerShake(elements.fontIncBtn);
+                return;
+            }
+            applyFontScale(appData.fontScale + 0.08);
+            saveData();
+        });
+
+        document.getElementById("back-button").addEventListener("click", () => {
+            location.hash = "#/";
+        });
+
+        elements.backToTop.addEventListener("click", () => {
+            window.scrollTo({ top: 0, behavior: "smooth" });
+        });
+
+        document.addEventListener("keydown", event => {
+            const isTyping = ["INPUT", "TEXTAREA"].includes(document.activeElement.tagName);
+            if (event.key === "/" && !isTyping) {
+                event.preventDefault();
+                elements.search.focus();
+                return;
+            }
+            if (event.key === "Escape") {
+                if (document.activeElement === elements.search) {
+                    elements.search.blur();
+                } else if (!elements.article.hidden) {
+                    location.hash = "#/";
+                }
+                return;
+            }
+            if (!isTyping && !event.metaKey && !event.ctrlKey && !event.altKey) {
+                const key = event.key.toLowerCase();
+                if (key === "t") {
+                    applyTheme(appData.theme === "dark" ? "light" : "dark");
+                    saveData();
+                } else if (key === "b" && elements.article.hidden) {
+                    elements.bookmarkFilterBtn.click();
+                }
+            }
+        });
+
+        window.addEventListener("scroll", updateScrollIndicators, { passive: true });
+        window.addEventListener("hashchange", handleRoute);
+        window.addEventListener("load", init);
+    </script>
 </body>
 </html>
