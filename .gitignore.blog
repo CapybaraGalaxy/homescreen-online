@@ -1,3 +1,0 @@
-# Añade estas líneas al .gitignore raíz del repositorio (si ya existe, no lo reemplaces):
-node_modules/
-.DS_Store
