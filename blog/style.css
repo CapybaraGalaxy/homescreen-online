@@ -111,10 +111,26 @@ a {
     flex-direction: column;
     overflow-y: auto;
     scrollbar-width: none;
+    transition: padding 0.3s var(--bezier);
 }
 
 .app-container::-webkit-scrollbar {
     display: none;
+}
+
+/* Zen Mode Styling */
+body.zen-mode .site-header,
+body.zen-mode .site-footer,
+body.zen-mode .article-topbar {
+    opacity: 0;
+    pointer-events: none;
+    transform: translateY(-10px);
+    transition: opacity 0.3s var(--bezier), transform 0.3s var(--bezier);
+}
+
+body.zen-mode .article-shell {
+    max-width: 820px;
+    margin: 40px auto;
 }
 
 .site-header {
@@ -134,7 +150,7 @@ a {
     border: 1px solid var(--glass-border);
     border-radius: 100px;
     box-shadow: var(--shadow-glass);
-    transition: background 0.35s var(--bezier), border-color 0.35s var(--bezier);
+    transition: background 0.35s var(--bezier), border-color 0.35s var(--bezier), opacity 0.3s var(--bezier);
 }
 
 .header-left {
@@ -425,7 +441,7 @@ a {
     display: none;
 }
 
-/* Featured Section Layout (Inspired by reference image) */
+/* Featured Layout */
 .featured-section {
     margin-bottom: 24px;
 }
@@ -490,6 +506,7 @@ a {
     flex-direction: column;
     justify-content: center;
     padding: 32px;
+    color: inherit;
 }
 
 .featured-title {
@@ -661,6 +678,7 @@ a {
     display: flex;
     flex-direction: column;
     padding: 18px 20px 20px 20px;
+    color: inherit;
 }
 
 .post-meta-row {
@@ -736,6 +754,7 @@ a {
     max-width: 740px;
     width: 100%;
     margin: 0 auto;
+    transition: max-width 0.3s var(--bezier);
 }
 
 .article-topbar {
@@ -745,6 +764,7 @@ a {
     flex-wrap: wrap;
     gap: 10px;
     margin-bottom: 20px;
+    transition: opacity 0.3s var(--bezier);
 }
 
 .article-actions-group {
@@ -1166,6 +1186,25 @@ a {
     gap: 12px;
     font-size: 12px;
     color: var(--text-muted);
+    transition: opacity 0.3s var(--bezier);
+}
+
+.footer-left-meta {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+}
+
+.rss-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    color: var(--text-muted);
+    transition: color 0.2s var(--bezier);
+}
+
+.rss-link:hover {
+    color: var(--text-main);
 }
 
 .footer-shortcuts kbd {
@@ -1240,6 +1279,7 @@ a {
 
     .site-footer {
         justify-content: center;
+        flex-direction: column;
     }
 }
 

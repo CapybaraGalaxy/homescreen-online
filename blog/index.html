@@ -34,7 +34,7 @@
                     <i data-lucide="bookmark" size="16"></i>
                     <span class="badge-dot" id="bookmark-dot" hidden></span>
                 </button>
-                <button class="icon-btn" id="theme-toggle" type="button" title="Cambiar tema (T)" aria-label="Cambiar entre modo oscuro y claro">
+                <button class="icon-btn" id="theme-toggle" type="button" title="Cambiar tema (D)" aria-label="Cambiar entre modo oscuro y claro">
                     <i data-lucide="sun" size="16" id="theme-icon"></i>
                 </button>
                 <a class="header-ext-link" href="https://capybaragalaxy.github.io/HOMESCREEN/" target="_blank" rel="noopener noreferrer">
@@ -67,7 +67,6 @@
                     </div>
                 </div>
 
-                <!-- Featured Layout Hero Section -->
                 <div id="featured-section" class="featured-section"></div>
 
                 <div class="section-divider" id="grid-divider">
@@ -101,11 +100,15 @@
                             <button class="stepper-btn" id="font-dec-btn" type="button" title="Reducir texto">A-</button>
                             <button class="stepper-btn" id="font-inc-btn" type="button" title="Aumentar texto">A+</button>
                         </div>
+                        <button class="pill-action" id="zen-toggle-btn" type="button" title="Modo Zen (F)">
+                            <i data-lucide="maximize-2" size="15"></i>
+                            <span>Zen</span>
+                        </button>
                         <button class="pill-action" id="article-bookmark-btn" type="button" aria-label="Guardar artículo">
                             <i data-lucide="bookmark" size="15"></i>
                             <span id="article-bookmark-label">Guardar</span>
                         </button>
-                        <button class="pill-action" id="article-share-btn" type="button" aria-label="Compartir enlace">
+                        <button class="pill-action" id="article-share-btn" type="button" aria-label="Compartir enlace (S)">
                             <i data-lucide="share-2" size="15"></i>
                             <span>Compartir</span>
                         </button>
@@ -117,8 +120,14 @@
         </main>
 
         <footer class="site-footer">
-            <span>© <span id="year"></span> Homescreen</span>
-            <span class="footer-shortcuts">Atajos: <kbd>/</kbd> buscar · <kbd>T</kbd> tema · <kbd>Esc</kbd> volver</span>
+            <div class="footer-left-meta">
+                <span>© <span id="year"></span> Homescreen</span>
+                <a class="rss-link" href="#" id="rss-copy-btn" title="Copiar enlace RSS feed">
+                    <i data-lucide="rss" size="13"></i>
+                    <span>RSS Feed</span>
+                </a>
+            </div>
+            <span class="footer-shortcuts">Atajos: <kbd>/</kbd> buscar · <kbd>D</kbd> tema · <kbd>F</kbd> zen · <kbd>S</kbd> compartir · <kbd>Esc</kbd> volver</span>
         </footer>
     </div>
 
@@ -148,8 +157,10 @@
             onlyBookmarks: false,
             bookmarks: [],
             readSlugs: [],
+            scrollPositions: {},
             theme: "dark",
             fontScale: 1,
+            zenMode: false,
             currentSlug: null
         };
 
@@ -176,10 +187,12 @@
             articleBookmarkBtn: document.getElementById("article-bookmark-btn"),
             articleBookmarkLabel: document.getElementById("article-bookmark-label"),
             articleShareBtn: document.getElementById("article-share-btn"),
+            zenToggleBtn: document.getElementById("zen-toggle-btn"),
             fontDecBtn: document.getElementById("font-dec-btn"),
             fontIncBtn: document.getElementById("font-inc-btn"),
             progress: document.getElementById("reading-progress"),
             backToTop: document.getElementById("back-to-top"),
+            rssCopyBtn: document.getElementById("rss-copy-btn"),
             toast: document.getElementById("toast"),
             toastDot: document.getElementById("toast-dot"),
             toastMessage: document.getElementById("toast-message")
@@ -209,6 +222,13 @@
             return String(value).replace(/[&<>"']/g, char => ({
                 "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;"
             })[char]);
+        }
+
+        function normalizeText(str = "") {
+            return String(str)
+                .toLowerCase()
+                .normalize("NFD")
+                .replace(/[\u0300-\u036f]/g, "");
         }
 
         function hashGradient(str = "") {
@@ -248,14 +268,28 @@
             document.documentElement.style.setProperty("--article-scale", appData.fontScale);
         }
 
+        function toggleZenMode(forceState) {
+            appData.zenMode = forceState !== undefined ? forceState : !appData.zenMode;
+            document.body.classList.toggle("zen-mode", appData.zenMode);
+            if (elements.zenToggleBtn) {
+                const icon = elements.zenToggleBtn.querySelector("i");
+                const span = elements.zenToggleBtn.querySelector("span");
+                if (icon) icon.setAttribute("data-lucide", appData.zenMode ? "minimize-2" : "maximize-2");
+                if (span) span.textContent = appData.zenMode ? "Normal" : "Zen";
+            }
+            refreshIcons();
+            showToast(appData.zenMode ? "Modo Zen activado" : "Modo Zen desactivado");
+        }
+
         function saveData() {
             try {
-                localStorage.setItem("homescreen-blog-v2", JSON.stringify({
+                localStorage.setItem("homescreen-blog-v3", JSON.stringify({
                     category: appData.category,
                     search: appData.search,
                     sortOrder: appData.sortOrder,
                     bookmarks: appData.bookmarks,
                     readSlugs: appData.readSlugs,
+                    scrollPositions: appData.scrollPositions,
                     theme: appData.theme,
                     fontScale: appData.fontScale
                 }));
@@ -268,6 +302,7 @@
         }
 
         async function sharePost(post) {
+            if (!post) return;
             const url = getPostUrl(post.slug);
             const shareData = {
                 title: post.title,
@@ -327,12 +362,16 @@
         }
 
         function getFilteredPosts() {
-            const term = appData.search.trim().toLocaleLowerCase("es");
+            const term = normalizeText(appData.search.trim());
             const filtered = appData.posts.filter(post => {
                 const matchesCategory = appData.category === "Todas" || post.category === appData.category;
                 const matchesBookmark = !appData.onlyBookmarks || appData.bookmarks.includes(post.slug);
-                const haystack = `${post.title} ${post.description} ${post.category}`.toLocaleLowerCase("es");
-                return matchesCategory && matchesBookmark && (!term || haystack.includes(term));
+                const haystack = normalizeText(`${post.title} ${post.description} ${post.category}`);
+                
+                const terms = term.split(/\s+/).filter(Boolean);
+                const matchesTerm = terms.every(t => haystack.includes(t));
+
+                return matchesCategory && matchesBookmark && (!term || matchesTerm);
             });
 
             return filtered.sort((a, b) => {
@@ -409,13 +448,12 @@
                 return;
             }
 
-            // Professional UX Layout: Featured Post (First item) + Secondary Grid
             const [featuredPost, ...gridPosts] = filtered;
             const isFeaturedRead = appData.readSlugs.includes(featuredPost.slug);
 
             elements.featured.innerHTML = `
                 <div class="featured-heading-row">
-                    <span class="featured-title-text">Featured</span>
+                    <span class="featured-title-text">Destacado</span>
                 </div>
                 <article class="featured-card ${isFeaturedRead ? "is-read" : ""}">
                     ${buildCoverHTML(featuredPost, true)}
@@ -476,18 +514,36 @@
             refreshIcons();
         }
 
+        function executeWithViewTransition(callback) {
+            if (document.startViewTransition) {
+                document.startViewTransition(() => {
+                    callback();
+                });
+            } else {
+                callback();
+            }
+        }
+
         function transitionViews(hideEl, showEl, callback) {
-            hideEl.classList.add("view-exit");
-            setTimeout(() => {
-                hideEl.hidden = true;
-                hideEl.classList.remove("view-exit");
-                if (callback) callback();
-                showEl.hidden = false;
-                showEl.classList.remove("view-enter");
-                void showEl.offsetWidth;
-                showEl.classList.add("view-enter");
-                window.scrollTo({ top: 0, behavior: "instant" });
-            }, 220);
+            executeWithViewTransition(() => {
+                hideEl.classList.add("view-exit");
+                setTimeout(() => {
+                    hideEl.hidden = true;
+                    hideEl.classList.remove("view-exit");
+                    if (callback) callback();
+                    showEl.hidden = false;
+                    showEl.classList.remove("view-enter");
+                    void showEl.offsetWidth;
+                    showEl.classList.add("view-enter");
+                    
+                    if (showEl === elements.listing) {
+                        const savedScroll = appData.scrollPositions["listing"] || 0;
+                        window.scrollTo({ top: savedScroll, behavior: "instant" });
+                    } else {
+                        window.scrollTo({ top: 0, behavior: "instant" });
+                    }
+                }, 220);
+            });
         }
 
         function enhanceCodeBlocks(container) {
@@ -516,6 +572,8 @@
         }
 
         async function openArticle(slug) {
+            appData.scrollPositions["listing"] = window.scrollY;
+
             appData.currentSlug = slug;
             const orderedPosts = getFilteredPosts().length ? getFilteredPosts() : appData.posts;
             const postIndex = orderedPosts.findIndex(item => item.slug === slug);
@@ -591,6 +649,11 @@
                     enhanceCodeBlocks(document.getElementById("article-body"));
                     document.title = `${post.title} · Blog de Homescreen`;
                     refreshIcons();
+
+                    const savedArticleScroll = appData.scrollPositions[`article_${slug}`] || 0;
+                    if (savedArticleScroll > 0) {
+                        window.scrollTo({ top: savedArticleScroll, behavior: "instant" });
+                    }
                 } catch (_) {
                     elements.articleContent.innerHTML = `
                         <div class="state-panel error">
@@ -611,9 +674,13 @@
         }
 
         function showListing() {
+            if (appData.currentSlug) {
+                appData.scrollPositions[`article_${appData.currentSlug}`] = window.scrollY;
+            }
             appData.currentSlug = null;
             document.title = "Blog de Homescreen";
             elements.progress.classList.remove("visible");
+            if (appData.zenMode) toggleZenMode(false);
 
             if (!elements.article.hidden) {
                 transitionViews(elements.article, elements.listing, () => {
@@ -649,9 +716,15 @@
                 const progress = docHeight > 0 ? Math.min(100, Math.max(0, (scrollTop / docHeight) * 100)) : 0;
                 elements.progress.style.width = `${progress}%`;
                 elements.progress.classList.add("visible");
+                
+                if (appData.currentSlug) {
+                    appData.scrollPositions[`article_${appData.currentSlug}`] = scrollTop;
+                }
             } else {
                 elements.progress.classList.remove("visible");
+                appData.scrollPositions["listing"] = scrollTop;
             }
+            saveData();
         }
 
         const INITIAL_POSTS = [
@@ -681,7 +754,6 @@
                 slug: "guia-organizacion-espacios",
                 title: "Cómo estructurar espacios de trabajo sin saturación visual",
                 description: "Principios prácticos para agrupar accesos, reducir ruido cognitivo y mantener jerarquía en pantallas diarias.",
-                category: "Guías",
                 date: "2026-11-20",
                 readTime: "3 min",
                 image: "https://images.unsplash.com/photo-1550745165-9bc0b252726f?q=80&w=800&auto=format&fit=crop",
@@ -694,7 +766,7 @@
             document.getElementById("year").textContent = new Date().getFullYear();
 
             try {
-                const saved = JSON.parse(localStorage.getItem("homescreen-blog-v2") || "{}");
+                const saved = JSON.parse(localStorage.getItem("homescreen-blog-v3") || "{}");
                 if (saved.theme) appData.theme = saved.theme;
                 else if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches) {
                     appData.theme = "light";
@@ -704,6 +776,7 @@
                 appData.sortOrder = saved.sortOrder || "desc";
                 appData.bookmarks = Array.isArray(saved.bookmarks) ? saved.bookmarks : [];
                 appData.readSlugs = Array.isArray(saved.readSlugs) ? saved.readSlugs : [];
+                appData.scrollPositions = saved.scrollPositions || {};
                 if (saved.fontScale) appData.fontScale = saved.fontScale;
                 elements.search.value = appData.search;
             } catch (_) {}
@@ -780,6 +853,17 @@
             renderApp();
         });
 
+        elements.rssCopyBtn.addEventListener("click", async (e) => {
+            e.preventDefault();
+            const rssUrl = `${window.location.origin}/rss.xml`;
+            try {
+                await navigator.clipboard.writeText(rssUrl);
+                showToast("Enlace RSS copiado al portapapeles");
+            } catch (_) {
+                showToast("No se pudo copiar el RSS", true);
+            }
+        });
+
         document.addEventListener("click", event => {
             const shareBtn = event.target.closest("[data-share-slug]");
             if (shareBtn) {
@@ -805,6 +889,10 @@
 
         elements.articleBookmarkBtn.addEventListener("click", () => {
             if (appData.currentSlug) toggleBookmark(appData.currentSlug);
+        });
+
+        elements.zenToggleBtn.addEventListener("click", () => {
+            toggleZenMode();
         });
 
         elements.fontDecBtn.addEventListener("click", () => {
@@ -850,9 +938,16 @@
             }
             if (!isTyping && !event.metaKey && !event.ctrlKey && !event.altKey) {
                 const key = event.key.toLowerCase();
-                if (key === "t") {
+                if (key === "d") {
                     applyTheme(appData.theme === "dark" ? "light" : "dark");
                     saveData();
+                } else if (key === "f" && !elements.article.hidden) {
+                    event.preventDefault();
+                    toggleZenMode();
+                } else if (key === "s" && !elements.article.hidden) {
+                    event.preventDefault();
+                    const post = appData.posts.find(p => p.slug === appData.currentSlug);
+                    if (post) sharePost(post);
                 } else if (key === "b" && elements.article.hidden) {
                     elements.bookmarkFilterBtn.click();
                 }
