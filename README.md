@@ -10,7 +10,7 @@
       <h3>🛍️ Store</h3>
       <p>Tienda con herramientas flotantes y apps para Homescreen.</p>
       <a href="https://capybaragalaxy.github.io/homescreen-online/store.html">
-        <img src="https://img.shields.io/badge/Explorar_Store-111111?style=for-the-badge&logo=storefront&logoColor=white" alt="Explorar Store" />
+        <img src="https://img.shields.io/badge/Explorar_Store-111111?style=for-the-badge&logo=firefox&logoColor=white" alt="Explorar Store" />
       </a>
     </td>
     <td align="center" width="50%">
