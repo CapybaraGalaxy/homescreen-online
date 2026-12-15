@@ -53,6 +53,23 @@
         "type": "external",
         "url": "https://capybaragalaxy.github.io/homescreen-online/store"
       }
+    },
+      {
+      "id": "2026-12-Announcement-automatic-updates",
+      "type": "feature",
+      "title": "Actualizaciones Automáticas",
+      "message": "Ahora homescreen se actualiza automáticamente para mantenerse siempre al día.",
+      "date": "2026-12-15T21:23:00+01:00",
+      "expiresAt": null,
+      "icon": "calendar-sync",
+      "important": true,
+      "imageUrl": null,
+      "imagePosition": "top",
+      "imageAlt": "",
+      "action": {
+        "type": "null",
+        "url": null
+      }
     }
   ]
 }

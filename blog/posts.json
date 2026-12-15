@@ -9,5 +9,28 @@
     "image": "",
     "path": "posts/bienvenida.html",
     "sampleHTML": "<p>Un nuevo espacio para compartir novedades, mejoras, ideas y pequeñas guías sobre el proyecto.</p><h2>Nuestra visión</h2><p>Queremos construir herramientas robustas, elegantes y perfectamente adaptadas a los estándares modernos de diseño web y experiencia de usuario.</p>"
+  },
+    {
+    "slug": "bienvenida",
+    "title": "2) Bienvenido al blog de Homescreen",
+    "description": "Un nuevo espacio para compartir novedades, mejoras, ideas y pequeñas guías sobre el proyecto.",
+    "date": "2026-12-04",
+    "category": "Proyecto",
+    "readTime": "2 min",
+    "image": "",
+    "path": "posts/bienvenida.html",
+    "sampleHTML": "<p>Un nuevo espacio para compartir novedades, mejoras, ideas y pequeñas guías sobre el proyecto.</p><h2>Nuestra visión</h2><p>Queremos construir herramientas robustas, elegantes y perfectamente adaptadas a los estándares modernos de diseño web y experiencia de usuario.</p>"
+  },
+    {
+    "slug": "bienvenida",
+    "title": "3)Bienvenido al blog de Homescreen",
+    "description": "Un nuevo espacio para compartir novedades, mejoras, ideas y pequeñas guías sobre el proyecto.",
+    "date": "2026-12-04",
+    "category": "Proyecto",
+    "readTime": "2 min",
+    "image": "",
+    "path": "posts/bienvenida.html",
+    "sampleHTML": "<p>Un nuevo espacio para compartir novedades, mejoras, ideas y pequeñas guías sobre el proyecto.</p><h2>Nuestra visión</h2><p>Queremos construir herramientas robustas, elegantes y perfectamente adaptadas a los estándares modernos de diseño web y experiencia de usuario.</p>"
   }
+  
 ]
