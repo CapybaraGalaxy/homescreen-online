@@ -1,13 +1,15 @@
 /**
  * Generador de feed RSS para el Blog de Homescreen.
  * Se ejecuta en el servidor (node) y produce /rss.xml.
+ * npm run rss: Genera el archivo rss.xml directamente desde posts.json.
  */
-
 const fs = require("fs");
 const path = require("path");
 
 const blogDir = __dirname;
 const postsPath = path.join(blogDir, "posts.json");
+const rssOutputPath = path.join(blogDir, "rss.xml");
+const DEFAULT_BASE_URL = "https://capybaragalaxy.github.io/homescreen-online/blog";
 
 function escapeXml(str) {
   return String(str || "")
@@ -18,51 +20,60 @@ function escapeXml(str) {
     .replace(/'/g, "&apos;");
 }
 
-function formatDate(dateString) {
-  const date = new Date(dateString);
-  if (Number.isNaN(date.getTime())) return "";
-  return date.toUTCString().replace(/, /g, "").trim();
+function formatDate(dateString, fallbackDate = new Date()) {
+  const date = dateString ? new Date(dateString) : fallbackDate;
+  if (Number.isNaN(date.getTime())) {
+    return fallbackDate.toUTCString();
+  }
+  return date.toUTCString();
 }
 
 function readPosts() {
   try {
     const raw = fs.readFileSync(postsPath, "utf8");
     const data = JSON.parse(raw);
-    return Array.isArray(data) && data.length ? data : [];
-  } catch (_) {
+    return Array.isArray(data) ? data : [];
+  } catch (err) {
+    console.error("Error leyendo posts.json:", err.message);
     return [];
   }
 }
 
 function buildRssFeed(posts) {
-  // Base URL configurable via env; defaults to localhost for dev
-  const baseUrl = process.env.BLOG_BASE_URL || `http://localhost:${process.env.PORT || 8080}`;
+  const baseUrl = (process.env.BLOG_BASE_URL || DEFAULT_BASE_URL).replace(/\/+$/, "");
+  const feedUrl = `${baseUrl}/rss.xml`;
+  const now = new Date();
 
   const channel = `
     <title>${escapeXml("Blog de Homescreen - RSS Feed")}</title>
     <link>${escapeXml(baseUrl)}</link>
+    <atom:link href="${escapeXml(feedUrl)}" rel="self" type="application/rss+xml" />
     <description>${escapeXml("Novedades, ideas y guías de Homescreen.")}</description>
     <language>es</language>
-    <lastBuildDate>${formatDate(new Date().toISOString())}</lastBuildDate>
+    <lastBuildDate>${escapeXml(formatDate(now.toISOString(), now))}</lastBuildDate>
     <ttl>60</ttl>
   `;
 
-  const items = posts
-    .sort((a, b) => new Date(b.date) - new Date(a.date))
-    .map(post => {
-      const postUrl = `${baseUrl}#/post/${encodeURIComponent(post.slug)}`;
-      const content = post.sampleHTML || "";
+  const items = [...posts]
+    .sort((a, b) => new Date(b.date || 0) - new Date(a.date || 0))
+    .map((post) => {
+      const slug = String(post.slug || "").trim();
+      const postUrl = `${baseUrl}/#/post/${encodeURIComponent(slug)}`;
+      const guid = `${baseUrl}/#/${slug}`;
+      const descriptionText = [
+        post.description || "",
+        post.sampleHTML || "",
+      ]
+        .filter(Boolean)
+        .join("\n\n");
+
       return `
         <item>
-          <title>${escapeXml(post.title)}</title>
+          <title>${escapeXml(post.title || "Sin título")}</title>
           <link>${escapeXml(postUrl)}</link>
-          <guid isPermaLink="false">${escapeXml(baseUrl)}#/${escapeXml(post.slug)}</guid>
-          <description>
-            ${escapeXml(post.description || "")}
-            <br><br>
-            ${escapeXml(content)}
-          </description>
-          <pubDate>${formatDate(post.date)}</pubDate>
+          <guid isPermaLink="false">${escapeXml(guid)}</guid>
+          <description>${escapeXml(descriptionText)}</description>
+          <pubDate>${escapeXml(formatDate(post.date, now))}</pubDate>
           <category>${escapeXml(post.category || "General")}</category>
         </item>
       `;
@@ -75,15 +86,16 @@ function buildRssFeed(posts) {
 ${channel}
 ${items}
 </channel>
-</rss>`;
+</rss>
+`;
 }
 
 // Generar el archivo rss.xml directamente (modo CLI)
 if (require.main === module && process.argv[2] === "--generate") {
   const posts = readPosts();
   const rss = buildRssFeed(posts);
-  fs.writeFileSync(path.join(blogDir, "rss.xml"), rss);
-  console.log(`RSS generado: ${path.join(blogDir, "rss.xml")} (${posts.length} artículos)`);
+  fs.writeFileSync(rssOutputPath, rss, "utf8");
+  console.log(`RSS generado: ${rssOutputPath} (${posts.length} artículos)`);
   process.exit(0);
 }
 

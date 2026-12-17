@@ -1,0 +1,5 @@
+{
+  "scripts": {
+    "rss": "node blog/rss.js --generate"
+  }
+}
