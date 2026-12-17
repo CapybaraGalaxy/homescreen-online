@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+<channel>
+
+    <title>Blog de Homescreen - RSS Feed</title>
+    <link>http://localhost:8080</link>
+    <description>Novedades, ideas y guías de Homescreen.</description>
+    <language>es</language>
+    <lastBuildDate>Thu17 Dec 2026 19:53:46 GMT</lastBuildDate>
+    <ttl>60</ttl>
+  
+
+        <item>
+          <title>Bienvenido al blog de Homescreen</title>
+          <link>http://localhost:8080#/post/bienvenida</link>
+          <guid isPermaLink="false">http://localhost:8080#/bienvenida</guid>
+          <description>
+            Un nuevo espacio para compartir novedades, mejoras, ideas y pequeñas guías sobre el proyecto.
+            <br><br>
+            &lt;p&gt;Un nuevo espacio para compartir novedades, mejoras, ideas y pequeñas guías sobre el proyecto.&lt;/p&gt;&lt;h2&gt;Nuestra visión&lt;/h2&gt;&lt;p&gt;Queremos construir herramientas robustas, elegantes y perfectamente adaptadas a los estándares modernos de diseño web y experiencia de usuario.&lt;/p&gt;
+          </description>
+          <pubDate>Fri04 Dec 2026 00:00:00 GMT</pubDate>
+          <category>Proyecto</category>
+        </item>
+      
+</channel>
+</rss>
