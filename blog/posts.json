@@ -9,5 +9,17 @@
     "image": "",
     "path": "posts/bienvenida.html",
     "sampleHTML": "<p>Un nuevo espacio para compartir novedades, mejoras, ideas y pequeñas guías sobre el proyecto.</p><h2>Nuestra visión</h2><p>Queremos construir herramientas robustas, elegantes y perfectamente adaptadas a los estándares modernos de diseño web y experiencia de usuario.</p>"
+  },
+  {
+    "slug": "neo-glass-2-0",
+    "title": "NEO-Glass 2.0: una nueva identidad visual para Homescreen",
+    "description": "Un adelanto del nuevo sistema de diseño que busca unificar las aplicaciones de Homescreen, incorporar temas y ofrecer una experiencia más coherente y personalizable.",
+    "date": "2026-12-17",
+    "category": "Desarrollo",
+    "readTime": "3 min",
+    "image": "",
+    "path": "posts/neo-glass-teaser1.html",
+    "sampleHTML": "<p>Homescreen sigue evolucionando, y con él también lo hace su identidad visual. NEO-Glass 2.0 es el siguiente paso: un nuevo sistema de diseño pensado para unificar la apariencia de todas las aplicaciones y sentar las bases de una experiencia más coherente.</p><h2>¿Qué es NEO-Glass 2.0?</h2><p>Un sistema de diseño compartido que permitirá utilizar componentes, estilos y comportamientos comunes en todo el ecosistema de Homescreen.</p><h2>Una nueva base para todas las aplicaciones</h2><p>Diseño unificado, nuevos temas, preferencias compartidas y una experiencia visual más consistente, sin perder la personalidad actual de Homescreen.</p><h2>Primero, experimentar</h2><p>El desarrollo comenzará con un prototipo independiente para probar componentes, ajustar estilos y definir las bases del sistema antes de extenderlo al resto de aplicaciones.</p><blockquote>NEO-Glass 2.0 no pretende que todas las aplicaciones sean iguales, sino que todas se sientan parte del mismo ecosistema.</blockquote><h2>El comienzo de una nueva etapa</h2><p>NEO-Glass 2.0 está previsto como parte de la evolución de Homescreen hacia 2027. Esto es solo un adelanto de lo que está por venir.</p>"
   }
+
 ]
