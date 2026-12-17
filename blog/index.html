@@ -17,30 +17,30 @@
 
     <div class="app-container" id="main-view">
         <header class="site-header">
-            <div class="header-left">
-                <a class="brand" href="#/" aria-label="Inicio del blog de Homescreen">
+            <div class="header-top">
+                <a class="app-title-group" href="#/" aria-label="Inicio del blog de Homescreen">
                     <div class="app-icon-badge">
-                        <i data-lucide="layers" size="18"></i>
+                        <i data-lucide="layers" size="20"></i>
                     </div>
-                    <div class="brand-title-wrap">
-                        <span class="brand-name">Homescreen Blog</span>
-                        <span class="header-counter" id="post-count">0 artículos</span>
-                    </div>
+                    <h1>Homescreen Blog</h1>
                 </a>
-            </div>
 
-            <div class="header-actions">
-                <button class="icon-btn" id="bookmark-filter-btn" type="button" title="Artículos guardados (B)" aria-label="Filtrar artículos guardados">
-                    <i data-lucide="bookmark" size="16"></i>
-                    <span class="badge-dot" id="bookmark-dot" hidden></span>
-                </button>
-                <button class="icon-btn" id="theme-toggle" type="button" title="Cambiar tema (D)" aria-label="Cambiar entre modo oscuro y claro">
-                    <i data-lucide="sun" size="16" id="theme-icon"></i>
-                </button>
-                <a class="header-ext-link" href="https://capybaragalaxy.github.io/HOMESCREEN/" target="_blank" rel="noopener noreferrer">
-                    <span>Homescreen</span>
-                    <i data-lucide="arrow-up-right" size="14"></i>
-                </a>
+                <div class="header-right-group">
+                    <span class="total-counter" id="post-count">0 artículos</span>
+                    <div class="header-actions">
+                        <button class="icon-btn" id="bookmark-filter-btn" type="button" title="Artículos guardados (B)" aria-label="Filtrar artículos guardados">
+                            <i data-lucide="bookmark" size="16"></i>
+                            <span class="badge-dot" id="bookmark-dot" hidden></span>
+                        </button>
+                        <button class="icon-btn" id="theme-toggle" type="button" title="Cambiar tema (D)" aria-label="Cambiar entre modo oscuro y claro">
+                            <i data-lucide="sun" size="16" id="theme-icon"></i>
+                        </button>
+                        <a class="header-ext-link" href="https://capybaragalaxy.github.io/HOMESCREEN/" target="_blank" rel="noopener noreferrer">
+                            <span>Homescreen</span>
+                            <i data-lucide="arrow-up-right" size="14"></i>
+                        </a>
+                    </div>
+                </div>
             </div>
         </header>
 
@@ -131,6 +131,11 @@
         </footer>
     </div>
 
+    <button class="exit-zen-btn" id="exit-zen-btn" type="button" aria-label="Salir del modo Zen" title="Salir del modo Zen (F)">
+        <i data-lucide="minimize-2" size="15"></i>
+        <span>Salir de Zen</span>
+    </button>
+
     <button class="back-to-top" id="back-to-top" type="button" aria-label="Subir arriba">
         <i data-lucide="arrow-up" size="17"></i>
     </button>
@@ -188,6 +193,7 @@
             articleBookmarkLabel: document.getElementById("article-bookmark-label"),
             articleShareBtn: document.getElementById("article-share-btn"),
             zenToggleBtn: document.getElementById("zen-toggle-btn"),
+            exitZenBtn: document.getElementById("exit-zen-btn"),
             fontDecBtn: document.getElementById("font-dec-btn"),
             fontIncBtn: document.getElementById("font-inc-btn"),
             progress: document.getElementById("reading-progress"),
@@ -199,6 +205,7 @@
         };
 
         let toastTimer = null;
+        let saveScrollTimer = null;
 
         function showToast(message, isError = false) {
             elements.toastMessage.textContent = message;
@@ -269,7 +276,9 @@
         }
 
         function toggleZenMode(forceState) {
-            appData.zenMode = forceState !== undefined ? forceState : !appData.zenMode;
+            const nextState = forceState !== undefined ? forceState : !appData.zenMode;
+            if (nextState === appData.zenMode) return;
+            appData.zenMode = nextState;
             document.body.classList.toggle("zen-mode", appData.zenMode);
             if (elements.zenToggleBtn) {
                 const icon = elements.zenToggleBtn.querySelector("i");
@@ -294,6 +303,11 @@
                     fontScale: appData.fontScale
                 }));
             } catch (_) {}
+        }
+
+        function scheduleScrollSave() {
+            clearTimeout(saveScrollTimer);
+            saveScrollTimer = setTimeout(saveData, 300);
         }
 
         function getPostUrl(slug) {
@@ -364,10 +378,11 @@
         function getFilteredPosts() {
             const term = normalizeText(appData.search.trim());
             const filtered = appData.posts.filter(post => {
-                const matchesCategory = appData.category === "Todas" || post.category === appData.category;
+                const cat = post.category || "General";
+                const matchesCategory = appData.category === "Todas" || cat === appData.category;
                 const matchesBookmark = !appData.onlyBookmarks || appData.bookmarks.includes(post.slug);
-                const haystack = normalizeText(`${post.title} ${post.description} ${post.category}`);
-                
+                const haystack = normalizeText(`${post.title} ${post.description} ${cat}`);
+
                 const terms = term.split(/\s+/).filter(Boolean);
                 const matchesTerm = terms.every(t => haystack.includes(t));
 
@@ -381,7 +396,7 @@
         }
 
         function renderCategories() {
-            const categories = ["Todas", ...new Set(appData.posts.map(p => p.category).filter(Boolean))];
+            const categories = ["Todas", ...new Set(appData.posts.map(p => p.category || "General").filter(Boolean))];
             elements.categories.innerHTML = categories.map(cat => `
                 <button class="filter-chip ${appData.category === cat ? "active" : ""}"
                     type="button" data-category="${escapeHTML(cat)}">
@@ -396,17 +411,17 @@
             const actionsOverlay = `
                 <div class="cover-actions-floating">
                     <button class="cover-action-btn ${isSaved ? "saved" : ""}" type="button" data-bookmark-slug="${escapeHTML(post.slug)}" title="${isSaved ? "Quitar de guardados" : "Guardar artículo"}" aria-label="Guardar">
-                        <i data-lucide="bookmark" size="13"></i>
+                        <i data-lucide="bookmark" size="14"></i>
                     </button>
                     <button class="cover-action-btn" type="button" data-share-slug="${escapeHTML(post.slug)}" title="Compartir enlace" aria-label="Compartir">
-                        <i data-lucide="share-2" size="13"></i>
+                        <i data-lucide="share-2" size="14"></i>
                     </button>
                 </div>
             `;
 
             if (post.image) {
                 return `
-                    <div class="${isHero ? 'hero-cover-wrap' : 'post-cover'}">
+                    <div class="${isHero ? "hero-cover-wrap" : "post-cover"}">
                         ${categoryBadge}
                         ${actionsOverlay}
                         <img src="${escapeHTML(post.image)}" alt="${escapeHTML(post.title)}" loading="lazy">
@@ -415,7 +430,7 @@
             }
 
             return `
-                <div class="${isHero ? 'hero-cover-wrap' : 'post-cover'}">
+                <div class="${isHero ? "hero-cover-wrap" : "post-cover"}">
                     ${categoryBadge}
                     ${actionsOverlay}
                     <div class="post-cover-fallback" style="background: ${hashGradient(post.slug)};">
@@ -514,36 +529,22 @@
             refreshIcons();
         }
 
-        function executeWithViewTransition(callback) {
-            if (document.startViewTransition) {
-                document.startViewTransition(() => {
-                    callback();
-                });
-            } else {
-                callback();
-            }
-        }
+        function applyViewSwap(hideEl, showEl, callback, targetScrollTop = 0) {
+            const swap = () => {
+                hideEl.hidden = true;
+                if (callback) callback();
+                showEl.hidden = false;
+                showEl.classList.remove("view-enter");
+                void showEl.offsetWidth;
+                showEl.classList.add("view-enter");
+                window.scrollTo({ top: targetScrollTop, behavior: "instant" });
+            };
 
-        function transitionViews(hideEl, showEl, callback) {
-            executeWithViewTransition(() => {
-                hideEl.classList.add("view-exit");
-                setTimeout(() => {
-                    hideEl.hidden = true;
-                    hideEl.classList.remove("view-exit");
-                    if (callback) callback();
-                    showEl.hidden = false;
-                    showEl.classList.remove("view-enter");
-                    void showEl.offsetWidth;
-                    showEl.classList.add("view-enter");
-                    
-                    if (showEl === elements.listing) {
-                        const savedScroll = appData.scrollPositions["listing"] || 0;
-                        window.scrollTo({ top: savedScroll, behavior: "instant" });
-                    } else {
-                        window.scrollTo({ top: 0, behavior: "instant" });
-                    }
-                }, 220);
-            });
+            if (document.startViewTransition) {
+                document.startViewTransition(swap);
+            } else {
+                swap();
+            }
         }
 
         function enhanceCodeBlocks(container) {
@@ -572,7 +573,10 @@
         }
 
         async function openArticle(slug) {
-            appData.scrollPositions["listing"] = window.scrollY;
+            if (!elements.listing.hidden) {
+                appData.scrollPositions["listing"] = window.scrollY;
+                saveData();
+            }
 
             appData.currentSlug = slug;
             const orderedPosts = getFilteredPosts().length ? getFilteredPosts() : appData.posts;
@@ -647,13 +651,14 @@
                         ${navFooter}
                     `;
                     enhanceCodeBlocks(document.getElementById("article-body"));
-                    document.title = `${post.title} · Blog de Homescreen`;
+                    document.title = `${post.title} · Homescreen Blog`;
                     refreshIcons();
 
                     const savedArticleScroll = appData.scrollPositions[`article_${slug}`] || 0;
                     if (savedArticleScroll > 0) {
                         window.scrollTo({ top: savedArticleScroll, behavior: "instant" });
                     }
+                    updateScrollIndicators(false);
                 } catch (_) {
                     elements.articleContent.innerHTML = `
                         <div class="state-panel error">
@@ -665,7 +670,7 @@
             };
 
             if (!elements.listing.hidden) {
-                transitionViews(elements.listing, elements.article, renderContent);
+                applyViewSwap(elements.listing, elements.article, renderContent, 0);
             } else {
                 elements.article.hidden = false;
                 await renderContent();
@@ -674,22 +679,27 @@
         }
 
         function showListing() {
-            if (appData.currentSlug) {
+            if (appData.currentSlug && !elements.article.hidden) {
                 appData.scrollPositions[`article_${appData.currentSlug}`] = window.scrollY;
+                saveData();
             }
             appData.currentSlug = null;
-            document.title = "Blog de Homescreen";
+            document.title = "Homescreen Blog";
             elements.progress.classList.remove("visible");
             if (appData.zenMode) toggleZenMode(false);
 
+            const savedListingScroll = appData.scrollPositions["listing"] || 0;
+
             if (!elements.article.hidden) {
-                transitionViews(elements.article, elements.listing, () => {
+                applyViewSwap(elements.article, elements.listing, () => {
                     renderApp();
-                });
+                }, savedListingScroll);
             } else {
                 elements.listing.hidden = false;
                 elements.listing.classList.add("view-enter");
+                window.scrollTo({ top: savedListingScroll, behavior: "instant" });
             }
+            updateScrollIndicators(false);
         }
 
         function handleRoute() {
@@ -707,16 +717,16 @@
             if (window.lucide) lucide.createIcons();
         }
 
-        function updateScrollIndicators() {
-            const scrollTop = window.scrollY;
-            elements.backToTop.classList.toggle("visible", scrollTop > 360);
+        function updateScrollIndicators(shouldSave = true) {
+            const scrollTop = window.scrollY || document.documentElement.scrollTop || 0;
+            elements.backToTop.classList.toggle("visible", !appData.zenMode && scrollTop > 360);
 
             if (!elements.article.hidden) {
                 const docHeight = document.documentElement.scrollHeight - window.innerHeight;
                 const progress = docHeight > 0 ? Math.min(100, Math.max(0, (scrollTop / docHeight) * 100)) : 0;
                 elements.progress.style.width = `${progress}%`;
                 elements.progress.classList.add("visible");
-                
+
                 if (appData.currentSlug) {
                     appData.scrollPositions[`article_${appData.currentSlug}`] = scrollTop;
                 }
@@ -724,7 +734,8 @@
                 elements.progress.classList.remove("visible");
                 appData.scrollPositions["listing"] = scrollTop;
             }
-            saveData();
+
+            if (shouldSave) scheduleScrollSave();
         }
 
         const INITIAL_POSTS = [
@@ -755,6 +766,7 @@
                 title: "Cómo estructurar espacios de trabajo sin saturación visual",
                 description: "Principios prácticos para agrupar accesos, reducir ruido cognitivo y mantener jerarquía en pantallas diarias.",
                 date: "2026-11-20",
+                category: "Guías",
                 readTime: "3 min",
                 image: "https://images.unsplash.com/photo-1550745165-9bc0b252726f?q=80&w=800&auto=format&fit=crop",
                 path: "posts/guia.html",
@@ -855,7 +867,7 @@
 
         elements.rssCopyBtn.addEventListener("click", async (e) => {
             e.preventDefault();
-            const rssUrl = `${window.location.origin}/rss.xml`;
+            const rssUrl = new URL("rss.xml", window.location.href.split("#")[0]).href;
             try {
                 await navigator.clipboard.writeText(rssUrl);
                 showToast("Enlace RSS copiado al portapapeles");
@@ -895,6 +907,10 @@
             toggleZenMode();
         });
 
+        elements.exitZenBtn.addEventListener("click", () => {
+            toggleZenMode(false);
+        });
+
         elements.fontDecBtn.addEventListener("click", () => {
             if (appData.fontScale <= 0.9) {
                 triggerShake(elements.fontDecBtn);
@@ -931,6 +947,8 @@
             if (event.key === "Escape") {
                 if (document.activeElement === elements.search) {
                     elements.search.blur();
+                } else if (appData.zenMode) {
+                    toggleZenMode(false);
                 } else if (!elements.article.hidden) {
                     location.hash = "#/";
                 }
@@ -954,7 +972,7 @@
             }
         });
 
-        window.addEventListener("scroll", updateScrollIndicators, { passive: true });
+        window.addEventListener("scroll", () => updateScrollIndicators(true), { passive: true });
         window.addEventListener("hashchange", handleRoute);
         window.addEventListener("load", init);
     </script>
