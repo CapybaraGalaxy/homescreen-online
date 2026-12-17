@@ -7,9 +7,21 @@
     <atom:link href="https://capybaragalaxy.github.io/homescreen-online/blog/rss.xml" rel="self" type="application/rss+xml" />
     <description>Novedades, ideas y guías de Homescreen.</description>
     <language>es</language>
-    <lastBuildDate>Thu, 17 Dec 2026 20:14:53 GMT</lastBuildDate>
+    <lastBuildDate>Thu, 17 Dec 2026 20:24:52 GMT</lastBuildDate>
     <ttl>60</ttl>
   
+
+        <item>
+          <title>NEO-Glass 2.0: una nueva identidad visual para Homescreen</title>
+          <link>https://capybaragalaxy.github.io/homescreen-online/blog/#/post/neo-glass-2-0</link>
+          <guid isPermaLink="false">https://capybaragalaxy.github.io/homescreen-online/blog/#/neo-glass-2-0</guid>
+          <description>Un adelanto del nuevo sistema de diseño que busca unificar las aplicaciones de Homescreen, incorporar temas y ofrecer una experiencia más coherente y personalizable.
+
+&lt;p&gt;Homescreen sigue evolucionando, y con él también lo hace su identidad visual. NEO-Glass 2.0 es el siguiente paso: un nuevo sistema de diseño pensado para unificar la apariencia de todas las aplicaciones y sentar las bases de una experiencia más coherente.&lt;/p&gt;&lt;h2&gt;¿Qué es NEO-Glass 2.0?&lt;/h2&gt;&lt;p&gt;Un sistema de diseño compartido que permitirá utilizar componentes, estilos y comportamientos comunes en todo el ecosistema de Homescreen.&lt;/p&gt;&lt;h2&gt;Una nueva base para todas las aplicaciones&lt;/h2&gt;&lt;p&gt;Diseño unificado, nuevos temas, preferencias compartidas y una experiencia visual más consistente, sin perder la personalidad actual de Homescreen.&lt;/p&gt;&lt;h2&gt;Primero, experimentar&lt;/h2&gt;&lt;p&gt;El desarrollo comenzará con un prototipo independiente para probar componentes, ajustar estilos y definir las bases del sistema antes de extenderlo al resto de aplicaciones.&lt;/p&gt;&lt;blockquote&gt;NEO-Glass 2.0 no pretende que todas las aplicaciones sean iguales, sino que todas se sientan parte del mismo ecosistema.&lt;/blockquote&gt;&lt;h2&gt;El comienzo de una nueva etapa&lt;/h2&gt;&lt;p&gt;NEO-Glass 2.0 está previsto como parte de la evolución de Homescreen hacia 2027. Esto es solo un adelanto de lo que está por venir.&lt;/p&gt;</description>
+          <pubDate>Thu, 17 Dec 2026 00:00:00 GMT</pubDate>
+          <category>Desarrollo</category>
+        </item>
+      
 
         <item>
           <title>Bienvenido al blog de Homescreen</title>
