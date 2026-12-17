@@ -2,7 +2,7 @@
 <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
 <channel>
 
-    <title>Blog de Homescreen - RSS Feed</title>
+    <title>Homescreen Blog - RSS Feed</title>
     <link>https://capybaragalaxy.github.io/homescreen-online/blog</link>
     <atom:link href="https://capybaragalaxy.github.io/homescreen-online/blog/rss.xml" rel="self" type="application/rss+xml" />
     <description>Novedades, ideas y guías de Homescreen.</description>
