@@ -20,6 +20,17 @@
     "image": "",
     "path": "posts/neo-glass-teaser1.html",
     "sampleHTML": "<p>Homescreen sigue evolucionando, y con él también lo hace su identidad visual. NEO-Glass 2.0 es el siguiente paso: un nuevo sistema de diseño pensado para unificar la apariencia de todas las aplicaciones y sentar las bases de una experiencia más coherente.</p><h2>¿Qué es NEO-Glass 2.0?</h2><p>Un sistema de diseño compartido que permitirá utilizar componentes, estilos y comportamientos comunes en todo el ecosistema de Homescreen.</p><h2>Una nueva base para todas las aplicaciones</h2><p>Diseño unificado, nuevos temas, preferencias compartidas y una experiencia visual más consistente, sin perder la personalidad actual de Homescreen.</p><h2>Primero, experimentar</h2><p>El desarrollo comenzará con un prototipo independiente para probar componentes, ajustar estilos y definir las bases del sistema antes de extenderlo al resto de aplicaciones.</p><blockquote>NEO-Glass 2.0 no pretende que todas las aplicaciones sean iguales, sino que todas se sientan parte del mismo ecosistema.</blockquote><h2>El comienzo de una nueva etapa</h2><p>NEO-Glass 2.0 está previsto como parte de la evolución de Homescreen hacia 2027. Esto es solo un adelanto de lo que está por venir.</p>"
-  }
+  },
+  {
+  "slug": "update-confirmacion-borrar",
+  "title": "Un último paso antes de empezar de cero: nuevo menú de restablecimiento",
+  "description": "Homescreen incorpora un nuevo sistema de confirmación para el restablecimiento de fábrica, con advertencias detalladas y medidas adicionales para evitar borrados accidentales.",
+  "date": "2026-12-19",
+  "category": "Actualizaciones",
+  "readTime": "2 min",
+  "image": "",
+  "path": "posts/update-confirmacion-borrar.html",
+  "sampleHTML": "<p>Restablecer Homescreen a su estado inicial es una decisión importante. Por eso, hemos incorporado un nuevo menú de confirmación que hace que borrar todos los datos sea un proceso mucho más consciente y seguro.</p><h2>Una confirmación a la altura de la acción</h2><p>El nuevo menú explica qué elementos se eliminarán permanentemente: ajustes, favoritos, bases de datos locales, caché y archivos sin conexión.</p><h2>Tres segundos para evitar un accidente</h2><p>El sistema incorpora una confirmación deliberada: primero hay que esperar cinco segundos o pulsar tres veces el aviso y, después, mantener pulsado el botón de restablecimiento durante tres segundos.</p><h2>Volver a empezar, pero con conocimiento</h2><p>El objetivo es evitar borrados accidentales sin renunciar a la posibilidad de restablecer Homescreen cuando realmente sea necesario.</p>"
+}
 
 ]

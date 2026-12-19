@@ -598,17 +598,32 @@
                 elements.articleContent.innerHTML = `<div class="skeleton-card article-skeleton"></div>`;
                 try {
                     let html = "";
-                    if (post.sampleHTML) {
+                    if (post.path) {
+                        try {
+                            const response = await fetch(post.path);
+                            if (!response.ok) throw new Error(`HTTP ${response.status}`);
+                            html = await response.text();
+                        } catch (error) {
+                            if (!post.sampleHTML) throw error;
+                            console.warn(`No se pudo cargar ${post.path}; se mostrará el contenido alternativo.`, error);
+                            html = post.sampleHTML;
+                        }
+                    } else if (post.sampleHTML) {
                         html = post.sampleHTML;
                     } else {
-                        const response = await fetch(post.path);
-                        if (!response.ok) throw new Error(`HTTP ${response.status}`);
-                        html = await response.text();
+                        throw new Error("El artículo no tiene contenido ni archivo asociado.");
                     }
 
                     markAsRead(post.slug);
                     const tempDiv = document.createElement("div");
                     tempDiv.innerHTML = html;
+                    if (post.path) {
+                        const articleUrl = new URL(post.path, window.location.href);
+                        tempDiv.querySelectorAll("img[src]").forEach(image => {
+                            image.src = new URL(image.getAttribute("src"), articleUrl).href;
+                        });
+                    }
+                    html = tempDiv.innerHTML;
                     const computedReadTime = post.readTime || estimateReadTime(tempDiv.textContent || post.description);
 
                     const prevPost = postIndex >= 0 ? orderedPosts[postIndex + 1] : null;
