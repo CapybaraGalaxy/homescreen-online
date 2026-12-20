@@ -52,6 +52,9 @@
                     </nav>
 
                     <div class="controls-cluster">
+                        <button class="icon-btn unread-btn" id="unread-filter-btn" type="button" title="Solo artículos no leídos" aria-label="Filtrar artículos no leídos">
+                            <i data-lucide="circle-dashed" size="16"></i>
+                        </button>
                         <button class="icon-btn sort-btn" id="sort-toggle" type="button" title="Ordenar por fecha" aria-label="Cambiar orden de fecha">
                             <i data-lucide="arrow-down-wide-narrow" size="16" id="sort-icon"></i>
                         </button>
@@ -64,6 +67,9 @@
                             </button>
                             <kbd class="search-kbd">/</kbd>
                         </label>
+                        <button class="icon-btn" id="shortcuts-btn" type="button" title="Atajos de teclado" aria-label="Abrir ayuda de atajos">
+                            <i data-lucide="keyboard" size="16"></i>
+                        </button>
                     </div>
                 </div>
 
@@ -120,16 +126,38 @@
         </main>
 
         <footer class="site-footer">
-            <div class="footer-left-meta">
-                <span>© <span id="year"></span> Homescreen</span>
-                <a class="rss-link" href="#" id="rss-copy-btn" title="Copiar enlace RSS feed">
-                    <i data-lucide="rss" size="13"></i>
-                    <span>RSS Feed</span>
-                </a>
+            <div class="footer-brand">
+                <strong>Homescreen Blog</strong>
+                <span>Novedades, guías y decisiones detrás de Homescreen.</span>
             </div>
-            <span class="footer-shortcuts">Atajos: <kbd>/</kbd> buscar · <kbd>D</kbd> tema · <kbd>F</kbd> zen · <kbd>S</kbd> compartir · <kbd>Esc</kbd> volver</span>
+            <nav class="footer-links" aria-label="Enlaces del pie de página">
+                <a href="#/">Inicio</a>
+                <a href="#" id="rss-copy-btn"><i data-lucide="rss" size="12"></i> RSS</a>
+                <button type="button" id="reset-preferences-btn">Restablecer preferencias</button>
+            </nav>
+            <div class="footer-bottom">
+                <span>© <span id="year"></span> Homescreen</span>
+                <span class="footer-shortcuts">Atajos: <kbd>/</kbd> buscar · <kbd>B</kbd> guardados · <kbd>D</kbd> tema · <kbd>J</kbd>/<kbd>K</kbd> navegar</span>
+            </div>
         </footer>
     </div>
+
+    <dialog class="shortcuts-dialog" id="shortcuts-dialog" aria-labelledby="shortcuts-title">
+        <div class="dialog-heading">
+            <h2 id="shortcuts-title">Atajos de teclado</h2>
+            <button class="icon-btn" id="shortcuts-close" type="button" aria-label="Cerrar">
+                <i data-lucide="x" size="16"></i>
+            </button>
+        </div>
+        <div class="shortcut-list">
+            <span><kbd>/</kbd> Buscar</span>
+            <span><kbd>Esc</kbd> Limpiar o volver</span>
+            <span><kbd>B</kbd> Artículos guardados</span>
+            <span><kbd>D</kbd> Cambiar tema</span>
+            <span><kbd>J</kbd> / <kbd>K</kbd> Navegar entre publicaciones</span>
+            <span><kbd>Home</kbd> Volver a la portada</span>
+        </div>
+    </dialog>
 
     <button class="exit-zen-btn" id="exit-zen-btn" type="button" aria-label="Salir del modo Zen" title="Salir del modo Zen (F)">
         <i data-lucide="minimize-2" size="15"></i>
@@ -160,6 +188,7 @@
             search: "",
             sortOrder: "desc",
             onlyBookmarks: false,
+            onlyUnread: false,
             bookmarks: [],
             readSlugs: [],
             scrollPositions: {},
@@ -189,6 +218,9 @@
             sortIcon: document.getElementById("sort-icon"),
             bookmarkFilterBtn: document.getElementById("bookmark-filter-btn"),
             bookmarkDot: document.getElementById("bookmark-dot"),
+            unreadFilterBtn: document.getElementById("unread-filter-btn"),
+            shortcutsBtn: document.getElementById("shortcuts-btn"),
+            shortcutsDialog: document.getElementById("shortcuts-dialog"),
             articleBookmarkBtn: document.getElementById("article-bookmark-btn"),
             articleBookmarkLabel: document.getElementById("article-bookmark-label"),
             articleShareBtn: document.getElementById("article-share-btn"),
@@ -296,6 +328,7 @@
                     category: appData.category,
                     search: appData.search,
                     sortOrder: appData.sortOrder,
+                    onlyUnread: appData.onlyUnread,
                     bookmarks: appData.bookmarks,
                     readSlugs: appData.readSlugs,
                     scrollPositions: appData.scrollPositions,
@@ -381,12 +414,21 @@
                 const cat = post.category || "General";
                 const matchesCategory = appData.category === "Todas" || cat === appData.category;
                 const matchesBookmark = !appData.onlyBookmarks || appData.bookmarks.includes(post.slug);
-                const haystack = normalizeText(`${post.title} ${post.description} ${cat}`);
+                const matchesUnread = !appData.onlyUnread || !appData.readSlugs.includes(post.slug);
+                const haystack = normalizeText([
+                    post.title,
+                    post.description,
+                    cat,
+                    post.author,
+                    (post.tags || []).join(" "),
+                    post.sampleHTML || "",
+                    post.searchText || ""
+                ].join(" "));
 
                 const terms = term.split(/\s+/).filter(Boolean);
                 const matchesTerm = terms.every(t => haystack.includes(t));
 
-                return matchesCategory && matchesBookmark && (!term || matchesTerm);
+                return matchesCategory && matchesBookmark && matchesUnread && (!term || matchesTerm);
             });
 
             return filtered.sort((a, b) => {
@@ -403,6 +445,11 @@
                     ${cat === "Todas" ? "Todos" : escapeHTML(cat)}
                 </button>
             `).join("");
+        }
+
+        function authorAvatarHTML(post) {
+            if (!post.authorAvatar) return "";
+            return `<img class="author-avatar" src="${escapeHTML(post.authorAvatar)}" alt="${post.author ? escapeHTML(post.author) : "Autor"}" loading="lazy">`;
         }
 
         function buildCoverHTML(post, isHero = false) {
@@ -451,6 +498,7 @@
             }
 
             elements.bookmarkFilterBtn.classList.toggle("active", appData.onlyBookmarks);
+            elements.unreadFilterBtn.classList.toggle("active", appData.onlyUnread);
             elements.bookmarkDot.hidden = appData.bookmarks.length === 0;
             elements.searchClear.classList.toggle("visible", appData.search.length > 0);
             elements.sortIcon.setAttribute("data-lucide", appData.sortOrder === "desc" ? "arrow-down-wide-narrow" : "arrow-up-narrow-wide");
@@ -463,55 +511,91 @@
                 return;
             }
 
-            const [featuredPost, ...gridPosts] = filtered;
-            const isFeaturedRead = appData.readSlugs.includes(featuredPost.slug);
+            const featuredPost = filtered.find(post => post.featured) ||
+                [...filtered].sort((a, b) => new Date(b.date) - new Date(a.date))[0];
+            const featuredId = featuredPost ? featuredPost.slug : null;
+            const highlightPosts = filtered
+                .filter(post => post.slug !== featuredId)
+                .sort((a, b) => {
+                    const orderDiff = (Number(a.featuredOrder) || 99) - (Number(b.featuredOrder) || 99);
+                    return orderDiff || new Date(b.date) - new Date(a.date);
+                })
+                .slice(0, 3);
+            const highlightedIds = new Set([featuredId, ...highlightPosts.map(post => post.slug)]);
+            const latestPosts = filtered.filter(post => !highlightedIds.has(post.slug));
 
-            elements.featured.innerHTML = `
-                <div class="featured-heading-row">
-                    <span class="featured-title-text">Destacado</span>
-                </div>
-                <article class="featured-card ${isFeaturedRead ? "is-read" : ""}">
-                    ${buildCoverHTML(featuredPost, true)}
-                    <a class="featured-card-body" href="#/post/${encodeURIComponent(featuredPost.slug)}">
-                        <div class="post-meta-row">
-                            <time datetime="${escapeHTML(featuredPost.date)}">${formatDate(featuredPost.date)}</time>
-                            <span class="meta-sep"></span>
-                            <span>${escapeHTML(featuredPost.readTime || estimateReadTime(featuredPost.description))}</span>
-                            ${isFeaturedRead ? `<span class="meta-sep"></span><span class="read-pill">Leído</span>` : ""}
-                        </div>
-                        <h2 class="featured-title">${escapeHTML(featuredPost.title)}</h2>
-                        <p class="featured-desc">${escapeHTML(featuredPost.description)}</p>
-                        <div class="post-card-footer">
-                            <span class="read-cta">
-                                Leer artículo completo
-                                <i data-lucide="arrow-up-right" size="14"></i>
-                            </span>
-                        </div>
-                    </a>
-                </article>
-            `;
+            if (featuredPost) {
+                const isFeaturedRead = appData.readSlugs.includes(featuredPost.slug);
+                const author = featuredPost.author || "";
+                elements.featured.innerHTML = `
+                    <div class="featured-heading-row">
+                        <span class="featured-title-text">Destacados</span>
+                        <time class="edition-date" datetime="${new Date().toISOString().slice(0, 10)}">${formatDate(new Date().toISOString().slice(0, 10))}</time>
+                    </div>
+                    <div class="editorial-lead">
+                        <article class="featured-card ${isFeaturedRead ? "is-read" : ""}">
+                            ${buildCoverHTML(featuredPost, true)}
+                            <a class="featured-card-body" href="#/post/${encodeURIComponent(featuredPost.slug)}">
+                                <div class="eyebrow-row">
+                                    <span>${escapeHTML(featuredPost.type || featuredPost.category || "General")}</span>
+                                    ${featuredPost.updated ? `<span class="updated-label">Actualizado</span>` : ""}
+                                </div>
+                                <h2 class="featured-title">${escapeHTML(featuredPost.title)}</h2>
+                                <p class="featured-desc">${escapeHTML(featuredPost.description)}</p>
+                                <div class="editorial-byline">
+                                    ${authorAvatarHTML(featuredPost)}
+                                    <span>
+                                        ${author ? `<strong>${escapeHTML(author)}</strong><br>` : ""}
+                                        <time datetime="${escapeHTML(featuredPost.date)}">${formatDate(featuredPost.date)}</time>
+                                        · ${escapeHTML(featuredPost.readTime || estimateReadTime(featuredPost.description))}
+                                    </span>
+                                </div>
+                            </a>
+                        </article>
+                        <aside class="side-highlights" aria-label="Publicaciones destacadas">
+                            ${highlightPosts.map(post => {
+                                const isRead = appData.readSlugs.includes(post.slug);
+                                return `
+                                    <article class="highlight-item ${isRead ? "is-read" : ""}">
+                                        ${buildCoverHTML(post, false)}
+                                        <a href="#/post/${encodeURIComponent(post.slug)}">
+                                            <span class="highlight-category">${escapeHTML(post.category || "General")}</span>
+                                            <h3>${escapeHTML(post.title)}</h3>
+                                            <div class="highlight-meta">
+                                                ${post.author ? `<span>${escapeHTML(post.author)}</span><span class="meta-sep"></span>` : ""}
+                                                <time datetime="${escapeHTML(post.date)}">${formatDate(post.date)}</time>
+                                            </div>
+                                        </a>
+                                    </article>
+                                `;
+                            }).join("")}
+                        </aside>
+                    </div>
+                `;
+            } else {
+                elements.featured.innerHTML = "";
+            }
 
-            if (gridPosts.length > 0) {
+            if (latestPosts.length > 0) {
                 elements.gridDivider.hidden = false;
-                elements.posts.innerHTML = gridPosts.map((post, index) => {
+                elements.gridDivider.innerHTML = "<span>Últimas publicaciones</span>";
+                elements.posts.innerHTML = latestPosts.map((post, index) => {
                     const isRead = appData.readSlugs.includes(post.slug);
                     return `
-                        <article class="post-card ${isRead ? "is-read" : ""}" style="animation-delay: ${Math.min(index * 45, 360)}ms;">
-                            ${buildCoverHTML(post, false)}
-                            <a class="post-card-body" href="#/post/${encodeURIComponent(post.slug)}">
-                                <div class="post-meta-row">
+                        <article class="latest-item ${isRead ? "is-read" : ""}" style="animation-delay: ${Math.min(index * 45, 360)}ms;">
+                            ${post.image
+                                ? `<a class="latest-image" href="#/post/${encodeURIComponent(post.slug)}"><img src="${escapeHTML(post.image)}" alt="${escapeHTML(post.title)}" loading="lazy"></a>`
+                                : `<a class="latest-image latest-fallback" href="#/post/${encodeURIComponent(post.slug)}" style="background: ${hashGradient(post.slug)};" aria-label="${escapeHTML(post.title)}"><i data-lucide="sparkles"></i></a>`}
+                            <a class="latest-content" href="#/post/${encodeURIComponent(post.slug)}">
+                                <span class="latest-category">${escapeHTML(post.type || post.category || "General")}</span>
+                                <h2>${escapeHTML(post.title)}</h2>
+                                <p>${escapeHTML(post.description)}</p>
+                                <div class="latest-meta">
+                                    ${post.author ? `<span>${escapeHTML(post.author)}</span><span class="meta-sep"></span>` : ""}
                                     <time datetime="${escapeHTML(post.date)}">${formatDate(post.date)}</time>
                                     <span class="meta-sep"></span>
                                     <span>${escapeHTML(post.readTime || estimateReadTime(post.description))}</span>
-                                    ${isRead ? `<span class="meta-sep"></span><span class="read-pill">Leído</span>` : ""}
-                                </div>
-                                <h2 class="post-card-title">${escapeHTML(post.title)}</h2>
-                                <p class="post-card-desc">${escapeHTML(post.description)}</p>
-                                <div class="post-card-footer">
-                                    <span class="read-cta">
-                                        Leer
-                                        <i data-lucide="arrow-up-right" size="14"></i>
-                                    </span>
+                                    ${isRead ? `<span class="read-pill">Leído</span>` : ""}
                                 </div>
                             </a>
                         </article>
@@ -614,7 +698,6 @@
                         throw new Error("El artículo no tiene contenido ni archivo asociado.");
                     }
 
-                    markAsRead(post.slug);
                     const tempDiv = document.createElement("div");
                     tempDiv.innerHTML = html;
                     if (post.path) {
@@ -628,6 +711,43 @@
 
                     const prevPost = postIndex >= 0 ? orderedPosts[postIndex + 1] : null;
                     const nextPost = postIndex > 0 ? orderedPosts[postIndex - 1] : null;
+
+                    const headings = [...tempDiv.querySelectorAll("h2, h3")];
+                    headings.forEach((heading, index) => {
+                        const id = `section-${index + 1}`;
+                        heading.id = heading.id || id;
+                    });
+                    html = tempDiv.innerHTML;
+                    const tocHTML = headings.length >= 3 ? `
+                        <aside class="article-toc" aria-label="Índice de contenidos">
+                            <strong>En esta publicación</strong>
+                            <nav>
+                                ${headings.filter((heading, index) => heading.tagName === "H2" || index < 8).map(heading =>
+                                    `<a href="#${escapeHTML(heading.id)}">${escapeHTML(heading.textContent.trim())}</a>`
+                                ).join("")}
+                            </nav>
+                        </aside>
+                    ` : "";
+
+                    const relatedPosts = appData.posts
+                        .filter(item => item.slug !== post.slug)
+                        .filter(item => item.category === post.category || (item.tags || []).some(tag => (post.tags || []).includes(tag)))
+                        .sort((a, b) => new Date(b.date) - new Date(a.date))
+                        .slice(0, 3);
+                    const relatedHTML = relatedPosts.length ? `
+                        <section class="related-section" aria-labelledby="related-title">
+                            <h2 id="related-title">También te puede interesar</h2>
+                            <div class="related-list">
+                                ${relatedPosts.map(item => `
+                                    <a class="related-item" href="#/post/${encodeURIComponent(item.slug)}">
+                                        <span>${escapeHTML(item.category || "General")}</span>
+                                        <strong>${escapeHTML(item.title)}</strong>
+                                        <time datetime="${escapeHTML(item.date)}">${formatDate(item.date)}</time>
+                                    </a>
+                                `).join("")}
+                            </div>
+                        </section>
+                    ` : "";
 
                     const coverBlock = post.image
                         ? `<div class="article-hero-cover"><img src="${escapeHTML(post.image)}" alt="${escapeHTML(post.title)}"></div>`
@@ -653,16 +773,30 @@
                     elements.articleContent.innerHTML = `
                         ${coverBlock}
                         <header class="article-header">
-                            <span class="article-category-pill">${escapeHTML(post.category || "General")}</span>
+                            <div class="article-kicker">
+                                <a href="#/" class="article-category-pill">${escapeHTML(post.category || "General")}</a>
+                                ${post.type ? `<span class="article-type">${escapeHTML(post.type)}</span>` : ""}
+                                ${post.updated ? `<span class="updated-label">Actualizado ${formatDate(post.updated)}</span>` : ""}
+                            </div>
                             <h1>${escapeHTML(post.title)}</h1>
                             <p class="article-lead">${escapeHTML(post.description)}</p>
                             <div class="article-meta-bar">
-                                <time datetime="${escapeHTML(post.date)}">${formatDate(post.date)}</time>
-                                <span class="meta-sep"></span>
-                                <span>Lectura de ${escapeHTML(computedReadTime)}</span>
+                                ${authorAvatarHTML(post)}
+                                <span>
+                                    ${post.author ? `<strong>${escapeHTML(post.author)}</strong><br>` : ""}
+                                    <time datetime="${escapeHTML(post.date)}">${formatDate(post.date)}</time>
+                                    ${post.updated ? ` · Actualizado ${formatDate(post.updated)}` : ""}
+                                    · Lectura de ${escapeHTML(computedReadTime)}
+                                </span>
+                                <button class="read-toggle-btn" type="button" data-read-toggle="${escapeHTML(post.slug)}">
+                                    ${appData.readSlugs.includes(post.slug) ? "Marcar como no leído" : "Marcar como leído"}
+                                </button>
                             </div>
+                            ${(post.tags || []).length ? `<div class="article-tags">${post.tags.map(tag => `<span>#${escapeHTML(tag)}</span>`).join("")}</div>` : ""}
                         </header>
+                        ${tocHTML}
                         <div class="article-body" id="article-body">${html}</div>
+                        ${relatedHTML}
                         ${navFooter}
                     `;
                     enhanceCodeBlocks(document.getElementById("article-body"));
@@ -691,6 +825,16 @@
                 await renderContent();
                 window.scrollTo({ top: 0, behavior: "smooth" });
             }
+        }
+
+        function navigateListingPosts(direction) {
+            const posts = getFilteredPosts();
+            if (!posts.length) return;
+            const currentIndex = posts.findIndex(post => post.slug === appData.currentSlug);
+            const nextIndex = currentIndex === -1
+                ? (direction > 0 ? 0 : posts.length - 1)
+                : Math.min(posts.length - 1, Math.max(0, currentIndex + direction));
+            location.hash = `#/post/${encodeURIComponent(posts[nextIndex].slug)}`;
         }
 
         function showListing() {
@@ -744,6 +888,7 @@
 
                 if (appData.currentSlug) {
                     appData.scrollPositions[`article_${appData.currentSlug}`] = scrollTop;
+                    if (progress >= 70) markAsRead(appData.currentSlug);
                 }
             } else {
                 elements.progress.classList.remove("visible");
@@ -801,6 +946,7 @@
                 appData.category = saved.category || "Todas";
                 appData.search = saved.search || "";
                 appData.sortOrder = saved.sortOrder || "desc";
+                appData.onlyUnread = saved.onlyUnread === true;
                 appData.bookmarks = Array.isArray(saved.bookmarks) ? saved.bookmarks : [];
                 appData.readSlugs = Array.isArray(saved.readSlugs) ? saved.readSlugs : [];
                 appData.scrollPositions = saved.scrollPositions || {};
@@ -819,6 +965,20 @@
             } catch (_) {
                 appData.posts = INITIAL_POSTS;
             }
+
+            Promise.all(appData.posts.filter(post => post.path).map(async post => {
+                try {
+                    const response = await fetch(post.path);
+                    if (response.ok) {
+                        const html = await response.text();
+                        const temp = document.createElement("div");
+                        temp.innerHTML = html;
+                        post.searchText = temp.textContent || "";
+                    }
+                } catch (_) {}
+            })).then(() => {
+                if (appData.search) renderPosts();
+            });
 
             renderApp();
             handleRoute();
@@ -845,6 +1005,14 @@
             appData.onlyBookmarks = !appData.onlyBookmarks;
             renderPosts();
             refreshIcons();
+        });
+
+        elements.unreadFilterBtn.addEventListener("click", () => {
+            appData.onlyUnread = !appData.onlyUnread;
+            saveData();
+            renderPosts();
+            refreshIcons();
+            showToast(appData.onlyUnread ? "Mostrando solo no leídos" : "Filtro de lectura desactivado");
         });
 
         elements.categories.addEventListener("click", event => {
@@ -891,7 +1059,54 @@
             }
         });
 
+        elements.shortcutsBtn.addEventListener("click", () => {
+            if (typeof elements.shortcutsDialog.showModal === "function") elements.shortcutsDialog.showModal();
+        });
+        document.getElementById("shortcuts-close").addEventListener("click", () => elements.shortcutsDialog.close());
+        elements.shortcutsDialog.addEventListener("click", event => {
+            if (event.target === elements.shortcutsDialog) elements.shortcutsDialog.close();
+        });
+        document.getElementById("reset-preferences-btn").addEventListener("click", () => {
+            if (!confirm("¿Restablecer tema, tamaño de letra, filtros y preferencias de lectura?")) return;
+            localStorage.removeItem("homescreen-blog-v3");
+            appData.category = "Todas";
+            appData.search = "";
+            appData.sortOrder = "desc";
+            appData.onlyBookmarks = false;
+            appData.onlyUnread = false;
+            appData.bookmarks = [];
+            appData.readSlugs = [];
+            appData.scrollPositions = {};
+            appData.theme = "dark";
+            appData.fontScale = 1;
+            elements.search.value = "";
+            applyTheme(appData.theme);
+            applyFontScale(appData.fontScale);
+            renderApp();
+            showToast("Preferencias restablecidas");
+        });
+
         document.addEventListener("click", event => {
+            const readToggle = event.target.closest("[data-read-toggle]");
+            if (readToggle) {
+                const slug = readToggle.dataset.readToggle;
+                const index = appData.readSlugs.indexOf(slug);
+                if (index === -1) appData.readSlugs.push(slug);
+                else appData.readSlugs.splice(index, 1);
+                saveData();
+                readToggle.textContent = index === -1 ? "Marcar como no leído" : "Marcar como leído";
+                showToast(index === -1 ? "Marcado como leído" : "Marcado como no leído");
+                return;
+            }
+
+            const tocLink = event.target.closest(".article-toc a");
+            if (tocLink) {
+                event.preventDefault();
+                const target = document.getElementById(tocLink.getAttribute("href").slice(1));
+                if (target) target.scrollIntoView({ behavior: "smooth", block: "start" });
+                return;
+            }
+
             const shareBtn = event.target.closest("[data-share-slug]");
             if (shareBtn) {
                 event.preventDefault();
@@ -961,6 +1176,12 @@
             }
             if (event.key === "Escape") {
                 if (document.activeElement === elements.search) {
+                    if (appData.search) {
+                        appData.search = "";
+                        elements.search.value = "";
+                        saveData();
+                        renderPosts();
+                    }
                     elements.search.blur();
                 } else if (appData.zenMode) {
                     toggleZenMode(false);
@@ -981,8 +1202,18 @@
                     event.preventDefault();
                     const post = appData.posts.find(p => p.slug === appData.currentSlug);
                     if (post) sharePost(post);
-                } else if (key === "b" && elements.article.hidden) {
-                    elements.bookmarkFilterBtn.click();
+                } else if (key === "b") {
+                    appData.onlyBookmarks = true;
+                    location.hash = "#/";
+                    saveData();
+                    renderPosts();
+                } else if (key === "j") {
+                    navigateListingPosts(1);
+                } else if (key === "k") {
+                    navigateListingPosts(-1);
+                } else if (event.key === "Home") {
+                    event.preventDefault();
+                    location.hash = "#/";
                 }
             }
         });
