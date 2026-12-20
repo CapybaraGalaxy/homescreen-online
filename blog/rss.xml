@@ -7,9 +7,21 @@
     <atom:link href="https://capybaragalaxy.github.io/homescreen-online/blog/rss.xml" rel="self" type="application/rss+xml" />
     <description>Novedades, ideas y guías de Homescreen.</description>
     <language>es</language>
-    <lastBuildDate>Thu, 17 Dec 2026 20:32:03 GMT</lastBuildDate>
+    <lastBuildDate>Sat, 19 Dec 2026 22:06:39 GMT</lastBuildDate>
     <ttl>60</ttl>
   
+
+        <item>
+          <title>Un último paso antes de empezar de cero: nuevo menú de restablecimiento</title>
+          <link>https://capybaragalaxy.github.io/homescreen-online/blog/#/post/update-confirmacion-borrar</link>
+          <guid isPermaLink="false">https://capybaragalaxy.github.io/homescreen-online/blog/#/update-confirmacion-borrar</guid>
+          <description>Homescreen incorpora un nuevo sistema de confirmación para el restablecimiento de fábrica, con advertencias detalladas y medidas adicionales para evitar borrados accidentales.
+
+&lt;p&gt;Restablecer Homescreen a su estado inicial es una decisión importante. Por eso, hemos incorporado un nuevo menú de confirmación que hace que borrar todos los datos sea un proceso mucho más consciente y seguro.&lt;/p&gt;&lt;h2&gt;Una confirmación a la altura de la acción&lt;/h2&gt;&lt;p&gt;El nuevo menú explica qué elementos se eliminarán permanentemente: ajustes, favoritos, bases de datos locales, caché y archivos sin conexión.&lt;/p&gt;&lt;h2&gt;Tres segundos para evitar un accidente&lt;/h2&gt;&lt;p&gt;El sistema incorpora una confirmación deliberada: primero hay que esperar cinco segundos o pulsar tres veces el aviso y, después, mantener pulsado el botón de restablecimiento durante tres segundos.&lt;/p&gt;&lt;h2&gt;Volver a empezar, pero con conocimiento&lt;/h2&gt;&lt;p&gt;El objetivo es evitar borrados accidentales sin renunciar a la posibilidad de restablecer Homescreen cuando realmente sea necesario.&lt;/p&gt;</description>
+          <pubDate>Sat, 19 Dec 2026 00:00:00 GMT</pubDate>
+          <category>Actualizaciones</category>
+        </item>
+      
 
         <item>
           <title>NEO-Glass 2.0: una nueva identidad visual para Homescreen</title>
