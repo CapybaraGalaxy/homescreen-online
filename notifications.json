@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "project": "Homescreen NEO",
-  "updatedAt": "2026-11-26T14:00:00Z",
+  "updatedAt": "2026-12-24T20:00:00+01:00",
   "notifications": [
     {
       "id": "2026-11-labs-update-001",
@@ -54,7 +54,7 @@
         "url": "https://capybaragalaxy.github.io/homescreen-online/store"
       }
     },
-      {
+    {
       "id": "2026-12-Announcement-automatic-updates",
       "type": "feature",
       "title": "Actualizaciones Automáticas",
@@ -62,6 +62,23 @@
       "date": "2026-12-15T21:23:00+01:00",
       "expiresAt": null,
       "icon": "calendar-sync",
+      "important": true,
+      "imageUrl": null,
+      "imagePosition": "top",
+      "imageAlt": "",
+      "action": {
+        "type": "null",
+        "url": null
+      }
+    },
+    {
+      "id": "2026-12-christmas-greeting-001",
+      "type": "announcement",
+      "title": "¡Feliz Navidad! 🎄",
+      "message": "¡Todo el equipo de Homescreen NEO te desea una muy feliz Navidad! Gracias por acompañarnos y formar parte de este proyecto. Esperamos que disfrutes de estas fiestas rodeado de buenos momentos. ¡Nos vemos pronto con más novedades!",
+      "date": "2026-12-24T20:00:00+01:00",
+      "expiresAt": "2026-12-27T23:59:59+01:00",
+      "icon": "star",
       "important": true,
       "imageUrl": null,
       "imagePosition": "top",
